@@ -47,6 +47,6 @@ shots:                  # 5-9 shots, 4-13 seconds each
 
 **Sprites** (typical `h`): `ticket` 830 · `soldier` 830 · `cook` 800 (x 215 in the kitchen) · `couple` 620 · `villagers` 620 · `foreigner` 640 · `devotees` 470 (backs, use y 1985 depth 0.85 with a `mid` take) · `train` 330 (y 1262 depth 0.28; add `to:` to make it move, `ease: false` for constant speed)
 
-Do not put people in `river` or `diyas`: the foreground there is water.
+Do not put people in `river` or `diyas`: the foreground there is water. Baba works there only as `close` (his seat would float).
 
 **Rhythm:** change scene or take every shot. Use `close` for the most important words, a scene without Baba for story action, `halo` only for the emotional peak.

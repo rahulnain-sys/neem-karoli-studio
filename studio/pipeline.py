@@ -296,6 +296,12 @@ def produce(path, outdir, preview=False):
 
 
 def cover(tl, t, path):
+    s = next((s for s in reversed(tl["shots"]) if s["t0"] <= t), tl["shots"][0])
+    if s.get("eyes") != "closed":                      # never catch him mid-blink
+        i = int((t-s["t0"])*FPS)
+        open_ = [j for j, b in enumerate(s["blinks"]) if b == 0 and j < s["dur"]*FPS-15]
+        if open_:
+            t = s["t0"]+min(open_, key=lambda j: abs(j-i))/FPS
     img = picture(tl, t)
     img = compose.blend_text(img, text.brand(CFG["channel"], ""), 190, .95)
     st = text.hook(tl["hook"], 124)
