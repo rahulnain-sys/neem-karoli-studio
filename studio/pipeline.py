@@ -72,20 +72,32 @@ def split_line(ln, ep):
 
 
 def groups(words):
-    """Caption groups: short, broken at punctuation."""
-    out, cur = [], []
-    for i, (w, *_a) in enumerate(words):
+    """Caption groups: whole clauses, long ones split evenly so no word is left alone."""
+    n, clauses, cur = len(words), [], []
+    for i in range(n):
         cur.append(i)
-        n = sum(len(words[j][0]) for j in cur)
-        nxt = len(words[i+1][0]) if i+1 < len(words) else 0
-        if re.search("[।,?!॥;—]$", w) and len(cur) > 1 or len(cur) >= 4 or n+nxt > 21:
-            out.append(cur)
+        if re.search("[।,?!॥;—]$", words[i][0]):
+            clauses.append(cur)
             cur = []
     if cur:
-        if out and len(cur) == 1 and len(out[-1]) < 4 and not re.search("[।?!॥]$", words[out[-1][-1]][0]):
-            out[-1] += cur
+        clauses.append(cur)
+    size = lambda c: sum(len(words[i][0])+1 for i in c)
+    merged = []
+    for c in clauses:                                   # "बेटा," or "राम," joins its neighbour
+        if merged and (len(c) == 1 or len(merged[-1]) == 1) and size(merged[-1])+size(c) <= 24:
+            merged[-1] = merged[-1]+c
         else:
-            out.append(cur)
+            merged.append(c)
+    out = []
+    for c in merged:
+        k = max(1, -(-size(c)//23), -(-len(c)//5))
+        while True:
+            cuts = [round(q*len(c)/k) for q in range(k+1)]
+            parts = [c[a:b] for a, b in zip(cuts, cuts[1:])]
+            if k >= len(c) or max(size(q) for q in parts) <= 27:
+                break
+            k += 1
+        out += parts
     return out
 
 
@@ -214,7 +226,7 @@ def frame(i, tl=None):
     if t > tl["total"]-.5:
         img = img*max(0., (tl["total"]-t)/.5)
     r = np.random.default_rng(i)
-    g = cv2.resize(r.normal(0, .011, (H//2, W//2)).astype(np.float32), (W, H))
+    g = cv2.resize(r.normal(0, .006, (H//2, W//2)).astype(np.float32), (W, H))
     return (np.clip(img+g[..., None], 0, 1)*255+.5).astype(np.uint8)
 
 
@@ -258,7 +270,7 @@ def produce(path, outdir, preview=False):
     video = os.path.join(out, f"{ep['id']}.mp4")
     tmp = os.path.join(out, "_tmp.mp4")
     cmd = [ffmpeg(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
-           "-i", wav, "-af", "loudnorm=I=-14:TP=-1.5:LRA=9,aresample=44100", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-maxrate", "12M", "-bufsize", "20M",
+           "-i", wav, "-af", "loudnorm=I=-14:TP=-1.5:LRA=9,aresample=44100", "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-maxrate", "8M", "-bufsize", "16M",
            "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", "-metadata", f"title={ep['title']}",
            "-metadata", "comment=AI-generated animation and voice", tmp]

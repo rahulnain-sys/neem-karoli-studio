@@ -33,6 +33,8 @@ shots:                  # 5-9 shots, 4-13 seconds each
     amb: birds          # optional: river fire night birds train wind
     fx: [dust]          # optional override: dust embers fireflies petals rays rays_right mist steam birds
     speed: 1.0          # optional pace, 0.85-1.1
+    zoom: 1.0           # optional tighter background, 1.0-1.5
+    mirror: true        # optional reverse angle of the set (automatic for the side take)
     pause: 0.3          # optional silence after the shot
     sprites:            # optional extras, x/y = feet position on a 1080x1920 frame, h = height in px
       - {name: couple, x: 540, y: 1690, h: 620, depth: 0.52}

@@ -88,8 +88,16 @@ class Cam:
         return s, self.x*k, self.y*k
 
 
-def background(name, cam, t):
+@functools.lru_cache(6)
+def soft_scene(name):
+    """Shallow depth of field for close-ups."""
+    return cv2.GaussianBlur(scene(name)[0], (0, 0), 5.5)
+
+
+def background(name, cam, t, zoom=1.0, flip=False, soft=False):
     bg, z, glow, water = scene(name)
+    if soft:
+        bg = soft_scene(name)
     h, w = bg.shape[:2]
     X, Y = actor.grid(H, W)
     cx, cy = W/2, H*.48
@@ -99,7 +107,9 @@ def background(name, cam, t):
     k = .35+1.15*zz
     mx = ((X-cx)/s+cx-cam.x*k)*w/W
     my = ((Y-cy)/s+cy-cam.y*k)*h/H
-    mx, my = (mx-w/2)*.92+w/2, (my-h/2)*.92+h/2      # inner 92% at rest
+    mx, my = (mx-w/2)*.92/zoom+w/2, (my-h*.46)*.92/zoom+h*(.46 if zoom > 1 else .46)
+    if flip:                                          # reverse angle: same set, seen from the other side
+        mx = w-1-mx
     if water is not None:
         wm = cv2.resize(water, (W, H))
         amp = 5.0*SCENES[name]["ripple"]
@@ -190,7 +200,8 @@ def shot_frame(shot, t):
     q = t/max(shot["dur"], .01)
     cam = Cam(shot.get("cam", "push"), q)
     T = t+shot["seed"]*3.7
-    img = background(name, cam, T)
+    tk = shot.get("take")
+    img = background(name, cam, T, shot.get("zoom", 1.28 if tk == "close" else 1.0), shot.get("mirror", tk == "side"), tk == "close")
     layers = []
     for s in shot.get("sprites", []):
         layers.append((s.get("depth", .45), "sprite", s))

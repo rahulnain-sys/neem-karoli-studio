@@ -36,6 +36,7 @@ shots:
       - "बाबा कुछ नहीं बोले। मुस्कुराए, और एक पेड़ के नीचे शांत बैठ गए।"
   - scene: railway
     cam: left
+    mirror: true
     amb: fire
     sprites:
       - {name: train, x: 520, y: 1262, h: 330, depth: 0.28}
