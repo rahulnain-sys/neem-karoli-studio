@@ -1,0 +1,298 @@
+"""Episode script (YAML) -> finished vertical video + cover + ready-to-paste post text."""
+import os, re, json, subprocess, time, zlib
+import multiprocessing as mp
+import numpy as np, soundfile as sf, yaml, cv2
+from scipy.signal import resample_poly
+from . import voice, music, compose, actor, text
+
+ROOT = actor.ROOT
+FPS, W, H = compose.FPS, compose.W, compose.H
+SR = music.SR
+
+
+def read_yaml(path):
+    with open(path, encoding="utf-8") as f:
+        return yaml.safe_load(f)
+
+
+CFG = read_yaml(os.path.join(ROOT, "config.yaml"))
+LEAD, TAIL, XF = 0.45, 3.2, 0.40
+
+
+# ------------------------------------------------------------------ script
+def load(path):
+    ep = read_yaml(path)
+    ep["id"] = os.path.splitext(os.path.basename(path))[0]
+    problems = validate(ep)
+    if problems:
+        raise SystemExit(f"{path}:\n  - "+"\n  - ".join(problems))
+    return ep
+
+
+def validate(ep):
+    e = []
+    sprites = {f[:-5] for f in os.listdir(os.path.join(ROOT, "assets", "sprites"))} if os.path.isdir(os.path.join(ROOT, "assets", "sprites")) else set()
+    for k in ("title", "type", "hook", "description", "shots"):
+        if not ep.get(k):
+            e.append(f"missing '{k}'")
+    if ep.get("type") not in ("story", "gyan"):
+        e.append("type must be 'story' or 'gyan'")
+    if ep.get("raga", "bhupali") not in music.RAGAS:
+        e.append(f"raga must be one of {list(music.RAGAS)}")
+    for i, s in enumerate(ep.get("shots") or [], 1):
+        if s.get("scene") not in compose.SCENES:
+            e.append(f"shot {i}: unknown scene {s.get('scene')!r}; use {list(compose.SCENES)}")
+        if s.get("take") and s["take"] not in compose.TAKE_POS:
+            e.append(f"shot {i}: unknown take {s['take']!r}; use {list(compose.TAKE_POS)}")
+        if s.get("cam", "push") not in compose.MOVES:
+            e.append(f"shot {i}: unknown cam {s['cam']!r}; use {list(compose.MOVES)}")
+        for q in s.get("sprites", []):
+            if sprites and q.get("name") not in sprites:
+                e.append(f"shot {i}: unknown sprite {q.get('name')!r}; use {sorted(sprites)}")
+            if "h" not in q:
+                e.append(f"shot {i}: sprite needs h (height in px)")
+        if not s.get("lines"):
+            e.append(f"shot {i}: no lines")
+        for ln in s.get("lines") or []:
+            who, t = split_line(ln, ep)
+            if who not in voice.VOICES:
+                e.append(f"shot {i}: unknown speaker {who!r}")
+            if re.search("[A-Za-z0-9]", t):
+                e.append(f"shot {i}: write everything in Devanagari words (no digits/Latin): {t!r}")
+            if who == "baba" and s.get("take") == "side":
+                e.append(f"shot {i}: the side take has no lip-sync; use close or mid when Baba speaks")
+    return e
+
+
+def split_line(ln, ep):
+    if isinstance(ln, dict):
+        (who, t), = ln.items()
+        return who, str(t).strip()
+    return ("baba" if ep.get("type") == "gyan" else ep.get("narrator", "narrator")), str(ln).strip()
+
+
+def groups(words):
+    """Caption groups: short, broken at punctuation."""
+    out, cur = [], []
+    for i, (w, *_a) in enumerate(words):
+        cur.append(i)
+        n = sum(len(words[j][0]) for j in cur)
+        nxt = len(words[i+1][0]) if i+1 < len(words) else 0
+        if re.search("[।,?!॥;—]$", w) and len(cur) > 1 or len(cur) >= 4 or n+nxt > 21:
+            out.append(cur)
+            cur = []
+    if cur:
+        if out and len(cur) == 1 and len(out[-1]) < 4 and not re.search("[।?!॥]$", words[out[-1][-1]][0]):
+            out[-1] += cur
+        else:
+            out.append(cur)
+    return out
+
+
+# ------------------------------------------------------------------ timeline
+def build(ep):
+    """Voice everything, align it, and lay shots, captions and lip tracks on a timeline."""
+    t = LEAD
+    shots, caps, clips = [], [], []
+    for si, s in enumerate(ep["shots"]):
+        sh = dict(s, seed=zlib.crc32(f"{ep['id']}{si}".encode()) % 97, t0=t-(LEAD if si == 0 else XF/2+.05))
+        speech = []
+        for ln in s["lines"]:
+            who, txt = split_line(ln, ep)
+            a = voice.speak(txt, who, s.get("speed", 1.0))
+            words, ph = voice.align(a, txt)
+            clips.append((t, who, a))
+            words = [(w, x+t, y+t) for w, x, y in words]
+            for g in groups(words):
+                caps.append(dict(words=tuple(words[j][0] for j in g), times=[words[j][1:] for j in g]))
+            if who == "baba":
+                speech.append((t, a, ph))
+            t += len(a)/voice.SR+(s.get("gap", .38 if who == "baba" else .26))
+        t += s.get("pause", .28)
+        sh["t1"] = t
+        sh["speech"] = speech
+        shots.append(sh)
+    total = t+TAIL
+    shots[-1]["t1"] = total
+    for i, sh in enumerate(shots):
+        end = shots[i+1]["t0"]+XF if i+1 < len(shots) else total
+        sh["dur"] = end-sh["t0"]
+        n = int(sh["dur"]*FPS)+3
+        closed = sh.get("eyes") == "closed"
+        sh["blinks"] = actor.blink_track(n, FPS, sh["seed"], closed).tolist()
+        if sh.get("take") in ("close", "mid"):
+            base = [("rest", "smile", .15 if closed else .45)]*n
+            for t0, a, ph in sh.pop("speech"):
+                hop = voice.SR//FPS
+                e = np.sqrt(np.convolve(a**2, np.ones(hop*2)/(hop*2), "same"))[::hop]
+                e = np.clip(e/(np.percentile(e, 92)+1e-6), 0, 1.2)
+                o = int(round((t0-sh["t0"])*FPS))
+                for j, m in enumerate(actor.mouth_track(ph, len(a)/voice.SR, FPS, e)):
+                    if 0 <= o+j < n and j < len(e):
+                        base[o+j] = m
+            sh["mouths"] = base
+        sh.pop("speech", None)
+    for a, b in zip(caps, caps[1:]):                       # hold until the next group, but not through long gaps
+        a["t0"], a["t1"] = a["times"][0][0]-.04, min(b["times"][0][0]-.04, a["times"][-1][1]+.45)
+    caps[-1]["t0"], caps[-1]["t1"] = caps[-1]["times"][0][0]-.04, caps[-1]["times"][-1][1]+.35
+    return dict(id=ep["id"], hook=ep["hook"], type=ep["type"], shots=shots, caps=caps, clips=clips, total=total,
+                raga=ep.get("raga", "bhupali"))
+
+
+def mix(tl, path):
+    n = int(tl["total"]*SR)
+    v = np.zeros((n, 2))
+    for t, who, a in tl["clips"]:
+        a = voice.master(a, who)
+        a = resample_poly(a, 147, 80)                      # 24k -> 44.1k
+        i = int(t*SR)
+        m = min(len(a), n-i)
+        v[i:i+m] += a[:m, None]
+    env = np.sqrt(np.convolve((v[:, 0]**2)[::64], np.ones(120)/120, "same"))
+    env = np.convolve(np.clip(env/.08, 0, 1), np.ones(260)/260, "same")
+    duck = 1-.60*np.repeat(env, 64)[:n]
+    if len(duck) < n:
+        duck = np.pad(duck, (0, n-len(duck)), mode="edge")
+    bells = [.05]+[s["t0"]+.1 for s in tl["shots"] if s.get("bell")]+[tl["total"]-TAIL+.1]
+    m = music.score(tl["total"], tl["raga"], zlib.crc32(tl["id"].encode()) % 1000, bells=bells)
+    mixd = v*.86+m*.40*duck[:, None]*CFG.get("music_volume", 1.0)
+    for s in tl["shots"]:
+        if s.get("amb"):
+            a = music.ambience(s["amb"], s["dur"], s["seed"])
+            i = int(max(0, s["t0"])*SR)
+            k = min(len(a), n-i)
+            mixd[i:i+k] += (a[:k]*.15*(.55+.45*duck[i:i+k]))[:, None]
+    mixd = np.tanh(mixd*1.05)*.92
+    sf.write(path, mixd.astype(np.float32), SR)
+
+
+# ------------------------------------------------------------------ frames
+_TL = None
+
+
+def _init(tl):
+    global _TL
+    _TL = tl
+    cv2.setNumThreads(1)
+
+
+def picture(tl, t):
+    i = max(j for j, s in enumerate(tl["shots"]) if s["t0"] <= t+1e-6 or j == 0)
+    s = tl["shots"][i]
+    img = compose.shot_frame(s, t-s["t0"])
+    if i and t-s["t0"] < XF:
+        p = tl["shots"][i-1]
+        k = compose.ease((t-s["t0"])/XF)
+        img = compose.shot_frame(p, t-p["t0"])*(1-k)+img*k
+        img = img+.10*np.sin(np.pi*k)*np.array((.35, .65, 1), np.float32)     # warm light leak on the cut
+    return img
+
+
+def frame(i, tl=None):
+    tl = tl or _TL
+    t = i/FPS
+    img = picture(tl, t)
+    end = tl["total"]-TAIL+.35
+    if t > end:
+        k = float(compose.ease((t-end)/.5))
+        img = img*(1-.50*k)
+        c = text.endcard(CFG["end_line"], CFG["channel"], CFG["end_cta"])
+        img = compose.blend_text(img, c, 640+24*(1-k), k)
+    else:
+        label = CFG["label_gyan"] if tl["type"] == "gyan" else CFG["label_story"]
+        img = compose.blend_text(img, text.brand(CFG["channel"], label), 150, .9)
+        if t < 3.1:
+            a = 1.0 if i == 0 else min(1, .55+t/.25)*float(1-compose.ease((t-2.7)/.4))    # frame 0 doubles as thumbnail
+            img = compose.blend_text(img, text.hook(tl["hook"]), 300, a, 1+.05*np.exp(-t*6))
+        for c in tl["caps"]:
+            if c["t0"] <= t < c["t1"]:
+                act = max([j for j, (x, y) in enumerate(c["times"]) if x-.03 <= t], default=0)
+                st = text.caption(c["words"], act)
+                pop = 1-.07*np.exp(-(t-c["t0"])*16)
+                img = compose.blend_text(img, st, 1500-st.shape[0]/2, min(1, .4+(t-c["t0"])/.08), pop)
+                break
+    if t > tl["total"]-.5:
+        img = img*max(0., (tl["total"]-t)/.5)
+    r = np.random.default_rng(i)
+    g = cv2.resize(r.normal(0, .011, (H//2, W//2)).astype(np.float32), (W, H))
+    return (np.clip(img+g[..., None], 0, 1)*255+.5).astype(np.uint8)
+
+
+def _bytes(i):
+    return frame(i).tobytes()
+
+
+def workers():
+    n = int(os.environ.get("BABA_WORKERS", 0)) or CFG.get("workers", 0)
+    if n:
+        return n
+    try:
+        gb = os.sysconf("SC_AVPHYS_PAGES")*os.sysconf("SC_PAGE_SIZE")/1e9
+    except (ValueError, OSError, AttributeError):
+        gb = 8
+    return max(1, min(os.cpu_count() or 4, int(gb/1.3)))
+
+
+def ffmpeg():
+    from shutil import which
+    if which("ffmpeg"):
+        return "ffmpeg"
+    import imageio_ffmpeg
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
+def produce(path, outdir, preview=False):
+    t0 = time.time()
+    ep = load(path)
+    out = os.path.join(outdir, ep["id"])
+    os.makedirs(out, exist_ok=True)
+    print(f"\n▶ {ep['title']}  [{ep['id']}]", flush=True)
+    tl = build(ep)
+    if not 40 <= tl["total"] <= 120:
+        print(f"  ! length {tl['total']:.0f}s is outside 40s-2min; edit the script if you want it in range")
+    print(f"  voice + lip-sync ready: {tl['total']:.1f}s, {len(tl['shots'])} shots ({time.time()-t0:.0f}s)", flush=True)
+    wav = os.path.join(out, "_mix.wav")
+    mix(tl, wav)
+    tl.pop("clips")
+    n = int(tl["total"]*FPS)
+    video = os.path.join(out, f"{ep['id']}.mp4")
+    tmp = os.path.join(out, "_tmp.mp4")
+    cmd = [ffmpeg(), "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+           "-i", wav, "-af", "loudnorm=I=-14:TP=-1.5:LRA=9,aresample=44100", "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-maxrate", "12M", "-bufsize", "20M",
+           "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+           "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", "-metadata", f"title={ep['title']}",
+           "-metadata", "comment=AI-generated animation and voice", tmp]
+    ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    t1 = time.time()
+    with mp.get_context("spawn").Pool(workers(), _init, (tl,)) as pool:
+        for i, b in enumerate(pool.imap(_bytes, range(n), chunksize=10)):
+            ff.stdin.write(b)
+            if i % 150 == 0 and i:
+                r = (time.time()-t1)/i
+                print(f"  frames {i}/{n}  ~{r*(n-i)/60:.1f} min left", flush=True)
+    ff.stdin.close()
+    if ff.wait():
+        raise SystemExit("ffmpeg failed")
+    os.replace(tmp, video)
+    os.remove(wav)
+    c = ep.get("cover_time")
+    s = next((s for s in tl["shots"] if s.get("take") == "close"), next((s for s in tl["shots"] if s.get("take")), tl["shots"][0]))
+    cover(tl, s["t0"]+min(1.2, s["dur"]/2) if c is None else c, os.path.join(out, "cover.jpg"))
+    post(ep, os.path.join(out, "post.txt"))
+    print(f"  ✔ {os.path.relpath(video, ROOT)}  ({(time.time()-t0)/60:.1f} min)", flush=True)
+    return video
+
+
+def cover(tl, t, path):
+    img = picture(tl, t)
+    img = compose.blend_text(img, text.brand(CFG["channel"], ""), 190, .95)
+    st = text.hook(tl["hook"], 124)
+    img = compose.blend_text(img, st, 1480-st.shape[0]/2)
+    cv2.imwrite(path, (np.clip(img, 0, 1)*255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
+
+
+def post(ep, path):
+    tags = " ".join(dict.fromkeys("#"+h.lstrip("#") for h in ep.get("hashtags", [])+CFG["hashtags"]))
+    src = f"\n\nस्रोत: {ep['source']}" if ep.get("source") else ""
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(f"{ep['title']}\n\n{ep['description'].strip()}{src}\n\n{CFG['disclosure']}\n\n{tags}\n")

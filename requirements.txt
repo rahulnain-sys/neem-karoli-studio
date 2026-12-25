@@ -1,0 +1,8 @@
+numpy>=1.26
+scipy>=1.11
+opencv-python-headless>=4.9
+pillow>=10.2
+pyyaml>=6
+soundfile>=0.12
+kokoro-onnx>=0.4.9
+imageio-ffmpeg>=0.5

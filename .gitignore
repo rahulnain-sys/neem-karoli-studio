@@ -1,0 +1,6 @@
+.venv/
+.cache/
+output/
+__pycache__/
+_tmp*
+*.part

@@ -1,0 +1,11 @@
+# Channel settings - edit freely
+channel: "The Baba of Neem Karoli"
+end_line: "जय श्री राम"
+end_cta: "ऐसी ही कथाओं के लिए फ़ॉलो करें"
+label_story: "भक्तों में प्रचलित कथा  •  AI एनिमेशन"
+label_gyan: "बाबा की शिक्षाओं से प्रेरित  •  AI एनिमेशन"
+disclosure: "🎬 यह वीडियो AI एनिमेशन और AI आवाज़ से बना है। यह श्रद्धा से प्रेरित प्रस्तुति है, बाबा की असली आवाज़ या फ़ुटेज नहीं।"
+hashtags: [NeemKaroliBaba, नीमकरौलीबाबा, KainchiDham, JaiShriRam, Hanumanji, Bhakti, HindiReels]
+videos_per_run: 3
+music_volume: 1.0
+workers: 0          # 0 = automatic

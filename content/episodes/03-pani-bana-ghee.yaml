@@ -1,0 +1,66 @@
+title: "जब भंडारे में पानी बन गया घी"
+hook: "पानी से तली पूरियाँ?"
+type: story
+raga: bhupali
+source: "कैंची धाम के भंडारे की प्रसिद्ध कथा, भक्त-परंपरा से।"
+description: |
+  कैंची धाम का भंडारा, हज़ारों भक्त, और रसोई में घी ख़त्म! 😮
+  फिर बाबा ने जो कहा, उस पर किसी को यक़ीन नहीं हुआ।
+  अपने घर के किसी भूखे को आज भोजन ज़रूर कराइए 🙏
+hashtags: [Bhandara, BabaKiKatha, KainchiDhamMela]
+shots:
+  - scene: temple
+    cam: up
+    amb: birds
+    lines:
+      - "कैंची धाम में, भंडारा चल रहा था।"
+      - "हज़ारों भक्त प्रसाद की राह देख रहे थे।"
+  - scene: kitchen
+    cam: push
+    amb: fire
+    sprites:
+      - {name: cook, x: 215, y: 1640, h: 800, depth: 0.5}
+    lines:
+      - "कड़ाही चढ़ी थी, पूरियाँ बन रही थीं। तभी रसोइये के हाथ रुक गए।"
+      - "घी ख़त्म हो चुका था।"
+  - scene: ashram
+    take: side
+    cam: push
+    sprites:
+      - {name: cook, x: 170, y: 1700, h: 830, depth: 0.52}
+    lines:
+      - "घबराया हुआ सेवक, दौड़कर बाबा के पास पहुँचा।"
+      - "बाबा, अब क्या होगा?"
+  - scene: ashram
+    take: close
+    cam: push
+    lines:
+      - baba: "अरे, घबराता क्यों है?"
+      - baba: "नीचे नदी बह रही है ना? जा, वहाँ से दो कनस्तर पानी भर ला।"
+  - scene: river
+    cam: push
+    amb: river
+    lines:
+      - "सेवक हैरान था। पर गुरु की आज्ञा थी। वह नदी से पानी भर लाया।"
+  - scene: kitchen
+    cam: pull
+    amb: fire
+    bell: true
+    lines:
+      - "जैसे ही वह पानी कड़ाही में गिरा, सब देखते रह गए।"
+      - "पानी, घी बन चुका था! पूरियाँ तली गईं, और सबने भरपेट प्रसाद पाया।"
+  - scene: banyan
+    take: mid
+    cam: push
+    amb: birds
+    sprites:
+      - {name: devotees, x: 540, y: 1985, h: 470, depth: 0.85}
+    lines:
+      - "अगले दिन जब नया घी आया, तो बाबा ने कहा।"
+      - baba: "जितना लिया था, उतना घी, नदी को लौटा दो। उधार कभी मत रखना।"
+  - scene: river
+    cam: up
+    amb: river
+    bell: true
+    lines:
+      - "जहाँ सेवा सच्ची हो, वहाँ कमी कभी नहीं रहती।"

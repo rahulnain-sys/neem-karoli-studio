@@ -1,0 +1,60 @@
+title: "सबसे प्रेम करो, सबकी सेवा करो"
+hook: "बाबा की चार बातें"
+type: gyan
+raga: bhupali
+source: "बाबा की मूल शिक्षा: सबसे प्रेम करो, सबकी सेवा करो, भगवान को याद रखो, सत्य बोलो।"
+description: |
+  बाबा का पूरा ज्ञान चार छोटी बातों में है: प्रेम, सेवा, स्मरण और सत्य। 🌼
+  इन चारों में से आज आप कौन सी अपनाएँगे? कमेंट में लिखें 🙏
+hashtags: [SpiritualGyan, LoveEveryone, ServeEveryone, Motivation]
+shots:
+  - scene: ashram
+    take: close
+    cam: push
+    halo: 0.6
+    lines:
+      - "बेटा, इतना परेशान क्यों है?"
+      - "भगवान को पाना कठिन नहीं है। बस, चार बातें याद रख।"
+  - scene: ashram
+    take: mid
+    cam: push
+    bell: true
+    lines:
+      - "पहली बात। सबसे प्रेम करो।"
+      - "जो तुम्हें दुख दे, उससे भी। क्योंकि उसके भीतर भी, वही राम बैठे हैं।"
+  - scene: kitchen
+    cam: pull
+    amb: fire
+    sprites:
+      - {name: cook, x: 215, y: 1640, h: 800, depth: 0.5}
+    bell: true
+    lines:
+      - "दूसरी बात। सबकी सेवा करो।"
+      - "भूखे को रोटी खिलाना, सबसे बड़ी पूजा है।"
+  - scene: himalaya
+    take: close
+    cam: push
+    amb: wind
+    bell: true
+    halo: 0.8
+    lines:
+      - "तीसरी बात। भगवान को याद रखो।"
+      - "काम हाथ से करो, पर मन में, राम नाम चलता रहे।"
+  - scene: banyan
+    take: mid
+    cam: push
+    amb: birds
+    bell: true
+    sprites:
+      - {name: devotees, x: 540, y: 1985, h: 470, depth: 0.85}
+    lines:
+      - "और चौथी बात। सदा सत्य बोलो।"
+      - "झूठ का बोझ उठाकर, कोई ऊपर नहीं चढ़ सकता।"
+  - scene: ashram
+    take: close
+    cam: pull
+    halo: 1.0
+    lines:
+      - "बस इतना कर ले बेटा।"
+      - "फिर तुझे भगवान को ढूँढना नहीं पड़ेगा। भगवान, खुद तुझे ढूँढ लेंगे।"
+      - "राम, राम।"

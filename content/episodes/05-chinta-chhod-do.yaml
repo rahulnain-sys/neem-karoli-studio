@@ -1,0 +1,54 @@
+title: "चिंता छोड़ दो, राम नाम पकड़ लो"
+hook: "चिंता क्यों करता है?"
+type: gyan
+raga: yaman
+source: "बाबा का प्रसिद्ध वचन: राम नाम करने से सब पूरा हो जाता है।"
+description: |
+  जब मन बहुत भारी हो, तो यह एक मिनट ज़रूर सुनिए। 🌙
+  कमेंट में एक बार "राम" लिखिए 🙏
+hashtags: [RamNaam, SpiritualGyan, Motivation, AntarmanKiShanti]
+shots:
+  - scene: diyas
+    take: close
+    cam: push
+    amb: night
+    lines:
+      - "रात को नींद नहीं आती ना?"
+      - "कल क्या होगा, यही सोचता रहता है।"
+  - scene: hut
+    take: mid
+    cam: push
+    amb: night
+    lines:
+      - "एक बात बता। आज तक जितनी चिंता की, उससे क्या बदला?"
+      - "जो होना था, वही हुआ। तू बस थक गया।"
+  - scene: river
+    cam: push
+    amb: river
+    bell: true
+    lines:
+      - "नदी को देख। वह कभी नहीं पूछती, कि सागर कितनी दूर है।"
+      - "बस बहती रहती है। और एक दिन, पहुँच जाती है।"
+  - scene: himalaya
+    take: close
+    cam: push
+    amb: wind
+    halo: 0.8
+    lines:
+      - "तू भी अपना काम कर, और फल राम पर छोड़ दे।"
+      - "राम नाम करने से, सब पूरा हो जाता है।"
+  - scene: ashram
+    take: mid
+    cam: push
+    bell: true
+    eyes: closed
+    lines:
+      - "अभी, आँखें बंद कर। गहरी साँस ले।"
+      - "और मन में बोल। राम। राम। राम।"
+  - scene: ashram
+    take: close
+    cam: pull
+    halo: 1.0
+    lines:
+      - "देखा? मन हल्का हो गया।"
+      - "जब भी डर लगे, यही करना। मैं यहीं हूँ बेटा।"

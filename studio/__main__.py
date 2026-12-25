@@ -1,0 +1,77 @@
+"""python -m studio                 -> make the next batch of videos (default 3)
+   python -m studio -n 2            -> make 2
+   python -m studio 04 ...          -> make specific episodes (id prefix or a path)
+   python -m studio list            -> show the library and what is already done
+   python -m studio check [ids]     -> validate scripts and print durations, no rendering
+   python -m studio write [-n 3]    -> have Claude write new scripts into the library"""
+import argparse, datetime, glob, json, os, sys
+from . import pipeline, voice, writer
+
+ROOT = pipeline.ROOT
+LIB = os.path.join(ROOT, "content", "episodes")
+HIST = os.path.join(ROOT, "content", "history.json")
+
+
+def library():
+    return sorted(glob.glob(os.path.join(LIB, "*.yaml")))
+
+
+def history():
+    return json.load(open(HIST, encoding="utf-8")) if os.path.exists(HIST) else {}
+
+
+def resolve(q):
+    if os.path.exists(q):
+        return q
+    m = [p for p in library() if os.path.basename(p).startswith(q)]
+    if len(m) != 1:
+        raise SystemExit(f"'{q}' matches {len(m)} episodes; run: ./run.sh list")
+    return m[0]
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="run.sh", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("what", nargs="*")
+    ap.add_argument("-n", type=int, default=pipeline.CFG["videos_per_run"])
+    ap.add_argument("-o", "--out", default=os.path.join(ROOT, "output"))
+    a = ap.parse_args()
+    cmd = a.what[0] if a.what else ""
+    name = lambda p: os.path.splitext(os.path.basename(p))[0]
+    if cmd == "list":
+        h = history()
+        for p in library():
+            print(("✔ " if name(p) in h else "· ")+name(p), " ", h.get(name(p), ""))
+        return
+    if cmd == "check":
+        for p in [resolve(q) for q in a.what[1:]] or library():
+            tl = pipeline.build(pipeline.load(p))
+            ok = 40 <= tl["total"] <= 120
+            print(f"{'✔' if ok else '✗'} {name(p):34s} {tl['total']:5.1f}s", flush=True)
+        return
+    if cmd == "write":
+        writer.write(a.n)
+        return
+    if a.what:
+        todo = [resolve(q) for q in a.what]
+    else:
+        todo = [p for p in library() if name(p) not in history()][:a.n]
+        if len(todo) < a.n:
+            print(f"Library has {len(todo)} unused scripts, writing {a.n-len(todo)} new...")
+            todo += writer.write(a.n-len(todo))
+    if not todo:
+        raise SystemExit("Nothing to make: add scripts to content/episodes, or pass an id to re-make one.")
+    voice.ensure_models()
+    day = os.path.join(a.out, datetime.date.today().isoformat())
+    made = []
+    for p in todo:
+        made.append(pipeline.produce(p, day))
+        h = history()
+        h[name(p)] = datetime.date.today().isoformat()
+        json.dump(h, open(HIST, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print("\nतैयार! Ready to post:")
+    for m in made:
+        print("  "+os.path.relpath(m, os.getcwd()))
+
+
+if __name__ == "__main__":
+    main()
