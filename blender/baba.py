@@ -257,17 +257,22 @@ class Baba:
         tint(fore*smoothstep(0.052, 0.038, np.abs(x))*smoothstep(0.36, 0.385, z)*smoothstep(0.80, 0.77, z), (0.80, 0.58, 0.22))
         tint(fore*smoothstep(0.024, 0.016, np.abs(x))*smoothstep(0.38, 0.40, z)*smoothstep(0.76, 0.72, z), (0.62, 0.02, 0.01))
         set_vcol(ob, np.clip(col, 0, 1))
+        # hair is rooted on the untouched sculpt; the hidden neck base is tapered so nodding never pokes the blanket
+        def tuck(q):
+            q = q.copy()
+            w = smoothstep(-1.18, -1.50, q[:, 2])*0.55
+            q[:, 0] *= 1-w
+            q[:, 1] += (0.30-q[:, 1])*w
+            return q
+        n0 = np.empty(len(v)*3, np.float32)
+        ob.data.vertices.foreach_get("normal", n0)
+        ob.data.vertices.foreach_set("co", tuck(v).astype(np.float32).ravel())
         ob.shape_key_add(name="Basis")
         for name, p in MOUTHS.items():
             k = ob.shape_key_add(name=name)
-            k.data.foreach_set("co", speech(v, *p).astype(np.float32).ravel())
+            k.data.foreach_set("co", tuck(speech(v, *p)).astype(np.float32).ravel())
         self.face = ob
-        # normals for hair roots
-        n = np.zeros((len(v), 3), np.float32)
-        ob.data.vertices.foreach_get("normal", n.ravel()) if False else None
-        nb = np.empty(len(v)*3, np.float32)
-        ob.data.vertices.foreach_get("normal", nb)
-        n = nb.reshape(-1, 3)
+        n = n0.reshape(-1, 3)
         self._hair(v, n, dens, rng)
         self._eyes(skin, base)
         self._mouth()

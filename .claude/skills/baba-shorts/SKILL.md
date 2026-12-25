@@ -19,7 +19,7 @@ One command makes finished videos: `./run.sh` (next 3 unused scripts), run from 
 - Words, scene, camera, extras: edit the episode YAML, then `./run.sh NN`.
 - Channel name, end card, hashtags, labels, music volume: `config.yaml`.
 - Voices, pace, depth of Baba's voice: `VOICES` in `studio/voice.py` (clear nothing; the cache key includes the settings).
-- Baba's look, or a new set/extra: `blender/baba.py`, `blender/render_scenes.py`; preview with `--preview DIR`, then re-render that take or scene. This is the slow path (hours on CPU for all takes).
+- Baba's look, or a new set/extra: `blender/baba.py`, `blender/render_scenes.py`; preview with `--preview DIR`, then re-render that take (`blender/render_character.py close`) or scene (`blender/render_scenes.py hut`). This is the slow path (hours on CPU for all takes).
 
 ## Rules
 - Keep the on-screen "AI एनिमेशन" label and the disclosure line in `post.txt`, and tell the user to switch on the platform's AI-content label when posting.

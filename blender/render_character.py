@@ -1,6 +1,6 @@
 """Render the reusable character library ("takes").
 
-    python blender/render_character.py close|mid|side [--preview]
+    python blender/render_character.py close|mid|side [--resume | --preview DIR]
 
 Each take = N head/body poses of a seamless loop. For every pose we render the full
 frame once, then only small crops for each mouth shape and blink state. The daily
@@ -87,8 +87,22 @@ for i in range(part, T["n"], parts):
     info = dict(mouth=mb, eyes=eb)
     json.dump(info, open(f"{out}/p{i:02d}.json", "w"))
     last = f"{out}/p{i:02d}_{mouths[-1]}.webp"
-    if os.path.exists(last):
-        continue                                   # resumable
+    if "--patch-chest" in sys.argv:                # refresh only the collar/chest area of an existing take
+        cb = region(.80, -1.05, -.2, -1.95, -1.17)
+        shot(tmp+".webp", cb)
+        base, new = Image.open(f"{out}/p{i:02d}.webp").convert("RGBA"), Image.open(tmp+".webp").convert("RGBA")
+        w, h = new.size
+        e = np.minimum(np.minimum.outer(np.arange(h), np.full(w, 9e9)), np.minimum.outer(np.full(h, 9e9), np.minimum(np.arange(w), np.arange(w)[::-1])))
+        e = np.minimum(e, np.arange(h)[::-1][:, None])
+        a = np.asarray(base.crop(cb)).astype(float)
+        k = np.clip(e/10, 0, 1)[..., None]
+        base.paste(Image.fromarray((a*(1-k)+np.asarray(new)*k+.5).astype(np.uint8)), cb[:2])
+        base.save(f"{out}/p{i:02d}.webp", quality=93, method=5)
+        os.remove(tmp+".webp")
+        print(f"[{name}] patched {i+1}", flush=True)
+        continue
+    if "--resume" in sys.argv and os.path.exists(last):
+        continue                                   # pick up an interrupted render
     shot(f"{out}/p{i:02d}.webp")
     for k, q in (("half", 0.55), ("closed", 1.0)):
         b.set_eyes(q, squint=0.3)

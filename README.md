@@ -53,7 +53,7 @@ script (YAML) ─► Hindi neural voice ─► phoneme alignment ─► lip shap
 | Channel name, end card, labels, hashtags, videos per run, music volume | `config.yaml` |
 | Scripts | `content/episodes/*.yaml`, format in `content/WRITING_GUIDE.md` |
 | Voices and pace | `VOICES` in `studio/voice.py` |
-| Baba's look, sets, extras | `blender/`, then `./run.sh build-assets` (installs Blender's Python module; hours on a CPU, much less with a GPU) |
+| Baba's look, sets, extras | `blender/`, then `./run.sh build-assets` (installs Blender's Python module; needs Python 3.13 and 8 GB RAM; a couple of hours on a CPU, much less with a GPU) |
 
 ## Posting
 
