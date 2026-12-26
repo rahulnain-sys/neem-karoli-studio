@@ -123,9 +123,11 @@ def make(name, P):
         for sd, k in (("R", 1), ("L", -1)):
             f = lambda q: np.array(q, float)*[k, 1, 1]
             zs = P["upperarm01.R"][0][2]-5.49                         # shorter people join their hands lower
-            up, fo = reach(P, sd, f((-.335, -2.55, 4.35+zs)), f((-.85, .10, -.55)))
-            t.update(arm(P, sd, up, fo, f((.045, -.30, .95)), f((1, .02, .0))))
-            t.update(fingers(1, (4, 0, 0), sd))
+            up, fo = reach(P, sd, f((-.315, -2.55, 4.35+zs)), f((-.85, .10, -.55)))
+            t.update(arm(P, sd, up, fo, f((0, -.30, .95)), f((1, .02, .0))))
+            t.update(fingers(-6, (0, 0, 0), sd))                      # flat palms that just touch, thumbs beside the fingers
+            along = _unit(P["finger3-1."+sd][0]-P["wrist."+sd][0])
+            t["finger1-1."+sd] = Rot.from_rotvec(along*np.radians(38)*k).as_matrix()
     return t
 
 

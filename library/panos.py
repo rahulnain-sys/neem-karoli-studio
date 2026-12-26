@@ -138,6 +138,8 @@ def build(only=None, out=None):
                 continue
             if im is None:
                 im = pano(q["pano"])
+                if "wb" in q:                                                  # undo a colour cast: gains for red, green, blue
+                    im = np.clip(im*np.array(q["wb"][::-1], np.float32), 0, 255).astype(np.uint8)
             p = cut(im, yaw, pitch, fov)
             f = W/2/np.tan(np.radians(fov)/2)
             rel, M = understand(p)

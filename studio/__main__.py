@@ -2,7 +2,8 @@
    python -m studio -n 2            -> make 2
    python -m studio 04 ...          -> make specific episodes (id prefix or a path)
    python -m studio list            -> show the library and what is already done
-   python -m studio check [ids]     -> validate scripts and print durations, no rendering
+   python -m studio check [ids]     -> validate scripts and print durations (new scripts are voiced first)
+   python -m studio review 04       -> check a finished video: contact sheet + jumps, flashing, loudness
    python -m studio places          -> show every place, its views, tags and how often it was used
    python -m studio write [-n 3]    -> have Claude write new scripts into the library"""
 import argparse, datetime, glob, json, os
@@ -18,7 +19,10 @@ def library():
 
 
 def history():
-    return json.load(open(HIST, encoding="utf-8")) if os.path.exists(HIST) else {}
+    if not os.path.exists(HIST):
+        return {}
+    with open(HIST, encoding="utf-8") as f:
+        return json.load(f)
 
 
 def resolve(q):
@@ -48,6 +52,16 @@ def main():
             tl = pipeline.build(pipeline.load(p))
             ok = 40 <= tl["total"] <= 120
             print(f"{'✔' if ok else '✗'} {name(p):34s} {tl['total']:5.1f}s", flush=True)
+        return
+    if cmd == "review":
+        from . import review
+        for ep in [name(resolve(q)) for q in a.what[1:]] or sorted(history()):
+            v = review.newest(ep)
+            if not v:
+                print(f"- {ep}: no video in output/")
+                continue
+            sheet, bad = review.review(v)
+            print(f"{'✗' if bad else '✔'} {ep}: {'; '.join(bad) or 'no problems found'}   {os.path.relpath(sheet, ROOT)}", flush=True)
         return
     if cmd == "places":
         from . import director, library as lib

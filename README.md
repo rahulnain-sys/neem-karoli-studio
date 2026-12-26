@@ -23,7 +23,8 @@ The first run also sets up Python packages and downloads the free Hindi voice mo
 ./run.sh places        # every place and camera angle, and how often it was used
 ./run.sh 04            # make (or re-make) one episode
 ./run.sh -n 2          # make 2 instead of 3
-./run.sh check         # validate scripts and show their length, no rendering
+./run.sh review 04     # check a finished video: one frame per shot, jumps, flashing, loudness
+./run.sh check         # validate scripts and show their length (new scripts are voiced first: a few minutes each)
 ./run.sh write -n 3    # have Claude write 3 new scripts (needs the `claude` CLI)
 ```
 
@@ -39,14 +40,14 @@ script (YAML) ─► scene director ─► a different place and angle for every
       └─► natural Hindi voice ─► phoneme alignment ─► lips, nods, eyebrows + word timings
                                                         │
 library (pre-rendered, in this repo)                    ▼
-  Baba: 18 performances ─► re-lit to match each place ─► compositor ─► mp4 + cover + post text
+  Baba: 17 performances ─► re-lit to match each place ─► compositor ─► mp4 + cover + post text
   places: real landscapes + 3D sets, with depth, water, sky and leaf maps
   cast: 11 people / groups and a steam engine        original tanpura / bansuri score + ambience ─┘
 ```
 
 - **Baba** is a full 3D model: an anatomical body and face fitted to reference pictures, about 80,000 individual hairs, cotton and a tartan wool blanket that were draped on him by cloth simulation. The pictures were only measured; no photo is used as a texture and no photo is animated. He is an animated character, not a deepfake.
 - **Performances** (`assets/takes`): face from the front, left, right, below and in profile; blessing, teaching and namaste gestures; seated on his takht or a mat from five sides; standing from four. Each stores its light in five separate layers, so the same performance can be lit by sunrise, moonlight or a kitchen fire.
-- **Places** (`assets/plates`, picture: `library/catalogue.jpg`): rivers, waterfalls, ponds, lakes, sea, mountains, forests, caves, fields, roads, railway, night skies cut from real 360° panoramas, and 3D sets of the Kainchi temple, gate, ashram, bhandara kitchen, village, ghat, train and more. Water flows, clouds drift, leaves stir, flames flicker.
+- **Places** (`assets/plates`, picture: `library/catalogue.jpg`): 89 places with 261 camera angles. Rivers, waterfalls, ponds, lakes, sea, mountains, forests, caves, fields, roads, railway, night skies are cut from real 360° panoramas; there are also 3D sets of the Kainchi temple, gate, ashram, bhandara kitchen, village, ghat, train and more. Water flows, clouds drift, leaves stir, flames flicker.
 - **No repeats**: a video never shows the same view twice, and `content/usage.json` remembers what earlier videos used.
 - **The voices** were designed from a written description. Baba is "a grandfatherly monk, deep, slow, soft-spoken"; every sentence is checked for pitch, pace and steadiness and re-spoken if it sounds hurried. They are nobody's real voice.
 - **Lip-sync** comes from the Devanagari text itself, aligned to the voice at 10 ms steps, so ब/म/प close the lips and आ opens them.

@@ -25,7 +25,7 @@ shots:
     bell: true
     lines:
       - "बाबा यहाँ आए, और ठहर गए।"
-  - place: gufa_dwar.a
+  - place: gufa_van.a
     cam: up
     lines:
       - "भक्त बताते हैं, कि यहाँ पहले भी साधु, तप और यज्ञ किया करते थे।"

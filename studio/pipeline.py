@@ -1,5 +1,5 @@
 """Episode script (YAML) -> finished vertical video + cover + ready-to-paste post text."""
-import os, re, json, subprocess, time, zlib
+import os, re, subprocess, time, zlib
 import multiprocessing as mp
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np, soundfile as sf, yaml, cv2

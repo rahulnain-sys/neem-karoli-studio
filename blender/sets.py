@@ -136,9 +136,11 @@ def sign(text, loc, size, ink=(120, 22, 10), paper=(240, 226, 196), rz=0.0, px=9
     w, h = px, int(px*size[1]/size[0])
     im = Image.new("RGB", (w, h), paper)
     d = ImageDraw.Draw(im)
-    f = ImageFont.truetype(os.path.join(ROOT, "assets", "fonts", "YatraOne-Regular.ttf"), int(h*.62), layout_engine=ImageFont.Layout.RAQM)
-    x0, y0, x1, y1 = d.textbbox((0, 0), text, font=f)
-    d.text(((w-x1-x0)/2, (h-y1-y0)/2), text, font=f, fill=ink)
+    rows = text.split("\n")
+    f = ImageFont.truetype(os.path.join(ROOT, "assets", "fonts", "YatraOne-Regular.ttf"), int(h*.62/len(rows)**.92), layout_engine=ImageFont.Layout.RAQM)
+    for i, row in enumerate(rows):
+        x0, y0, x1, y1 = d.textbbox((0, 0), row, font=f)
+        d.text(((w-x1-x0)/2, h*(i+.5)/len(rows)-(y1+y0)/2), row, font=f, fill=ink)
     a = np.asarray(im).astype(np.float32)/255
     n = cv2.resize(np.random.default_rng(2).random((h//18+1, w//18+1)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
     a = np.clip(a*(.80+.30*n[..., None]), 0, 1)                      # sun-faded paint
@@ -285,16 +287,16 @@ def dwar():
 
 def kuti():
     """Baba's own simple room: lime plaster, a lamp niche, shuttered window, morning sun across the floor."""
-    stage.world((.55, .66, .90), .28)
+    surround("meadow", 174, .55, sun=(-88, 26), sun_color=(1, .80, .55), sun_power=11)       # the garden outside the window
     wl, fl = P("plastered_wall_04", 2.6, 1.0, tint=(.99, .84, .62), bright=1.35, sat=.45, dirt=.22), P("terracotta_floor_tiles", 1.8, 1.0, bright=.95, dirt=.25)
     dado = P("red_plaster_weathered", 2.2, .8, tint=(.95, .38, .20), bright=1.1, dirt=.3)
     ground(6, fl, n=4, center=(0, 1.5))
     box((0, 4.1, 2), (9, .2, 4.4), wl, 0), box((-3.7, 0, 3.55), (.2, 9, 1.4), wl, 0), box((-3.7, 0, .45), (.2, 9, .9), wl, 0)
-    box((-3.7, 2.85, 1.9), (.2, 2.4, 2.0), wl, 0), box((-3.7, -2.3, 1.9), (.2, 4.4, 2.0), wl, 0), box((3.7, 0, 2), (.2, 9, 4.4), wl, 0)
+    box((-3.7, 2.85, 1.875), (.2, 2.4, 1.95), wl, 0), box((-3.7, -2.3, 1.875), (.2, 4.4, 1.95), wl, 0), box((3.7, 0, 2), (.2, 9, 4.4), wl, 0)
     box((0, 3.985, .42), (7.4, .04, .84), dado, 0), box((3.585, 0, .42), (.04, 8, .84), dado, 0)
     beam = P("medieval_wood", 1.8, 1.2, bright=.8)
     for y in np.arange(-3, 4.2, .85):
-        box((0, y, 3.62), (7.6, .16, .20), beam, .02)
+        box((0, y, 3.62), (.20, .16, 7.6), beam, .02).rotation_euler.y = np.pi/2          # built upright so the grain runs along it
     box((0, 0, 3.80), (8, 9, .08), P("old_planks_02", 2.0, 1.0, bright=.8), 0)
     # window on the left with bars and wooden frame
     fr = P("dark_wood", 1.2, 1.0)
@@ -326,8 +328,6 @@ def kuti():
         box((2.40, 3.52, .625+i*.052), (w, .26, .05), P("fabric_leather_01", .4, .6, tint=c, bright=1.4), .006, .1*i-.1)
     pot((2.92, 3.50, .60), .085, "brass")
     cyl((-3.25, 3.75, 0), (-3.40, 3.90, 1.35), .016, P("dark_wood", .6, 1), 12)            # walking stick in the corner
-    S = globals()["sun"]
-    S((-.80, .02, .40), 11, (1, .80, .55), .8)
     area((-3.3, .8, 1.9), (0, .8, .6), 1.5, 230, (.80, .88, 1)), area((1.0, -4.2, 1.9), (0, 3, 1.7), 3.0, 1500, (1, .88, .74))
 
 
@@ -442,6 +442,28 @@ def rasoi():
     area((0, -3.8, 1.6), (0, 1, .5), 3.0, 120, (1, .78, .56))
 
 
+def lamplit(strength=1.0, z=-.25, size=.95):
+    """A room glowing behind a doorway or window: bright near the lamp, falling off to dark corners."""
+    m = bpy.data.materials.new("lamplit")
+    m.use_nodes = True
+    nt = m.node_tree
+    N, L = nt.nodes.new, nt.links.new
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (.02, .008, .003, 1)
+    tc, mp, g, c = N("ShaderNodeTexCoord"), N("ShaderNodeMapping"), N("ShaderNodeTexGradient"), N("ShaderNodeValToRGB")
+    g.gradient_type = "SPHERICAL"
+    mp.vector_type = "TEXTURE"
+    mp.inputs["Location"].default_value, mp.inputs["Scale"].default_value = (.08, 0, z), (size*.8, 9, size*1.25)
+    e = c.color_ramp.elements
+    e[0].position, e[0].color = 0.0, (.050, .012, .003, 1)
+    e[1].position, e[1].color = 1.0, (1.0, .50, .16, 1)
+    q = e.new(.45)
+    q.color = (.36, .115, .026, 1)
+    L(tc.outputs["Object"], mp.inputs[0]), L(mp.outputs[0], g.inputs[0]), L(g.outputs[0], c.inputs[0]), L(c.outputs[0], b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = strength
+    return m
+
+
 def mud_house(x, y, w=4.2, d=3.4, h=2.35, rz=0.0, tint=(.98, .80, .58), door_tint=(.40, .78, .78), glow=False):
     """Mud-plastered house with a thatched roof, painted border, wooden door and window."""
     mud = P("clay_plaster", 2.2, 1.5, tint=tint, bright=1.1, dirt=.25)
@@ -474,7 +496,7 @@ def mud_house(x, y, w=4.2, d=3.4, h=2.35, rz=0.0, tint=(.98, .80, .58), door_tin
     door(dx, dy, .32, .95, 1.75, door_tint, rz)
     for q in (-1.35, 1.35):
         wx, wy = R(q*w/4.2, fy-.01)
-        box((wx, wy, 1.45), (.62, .04, .62), emit("inside", (1, .40, .10), .62) if glow else mat("dk", (.012, .011, .012), .9), 0, rz)
+        box((wx, wy, 1.45), (.62, .04, .62), lamplit(1.0, -.15, .55) if glow else mat("dk", (.012, .011, .012), .9), 0, rz)
         fr = P("dark_wood", .8, 1)
         for e in (-.34, .34):
             a, b = R(q*w/4.2+e, fy-.03)
@@ -558,7 +580,7 @@ def kutir():
     soil(16, P("dry_ground_01", 3.2, 1.2, bright=.95), .05, 160, (0, 8), h)
     soil(60, P("dry_ground_01", 6, 1.0, bright=.8), .2, 90, (0, 82), scale=8)
     mud_house(0, 4.6, 5.0, 3.6, 2.4, 0, glow=True)
-    box((0, 2.72, 1.18), (.93, .03, 1.72), emit("inside2", (1, .42, .11), .80), 0)
+    box((0, 2.72, 1.18), (.93, .03, 1.72), lamplit(1.35), 0)
     lalten((-1.35, 2.25, .32), 1.15, 42), lalten((1.95, 1.4, 0), 1.2, 40)
     point((0, 1.9, 1.2), 90, (1, .52, .22), .25)
     area((-4.5, -4.5, 4.5), (0, 2.5, 1), 4, 120, (.50, .66, 1))
@@ -603,6 +625,7 @@ def ghat_raat():
 
 
 def _ghat(day):
+    bpy.context.scene["mirror"] = 1.0
     tag(water(60, 0, (0, 57), (.010, .028, .034), .30, 1.0, .05, n=6), WATER)
     st = P("large_sandstone_blocks_01", 2.4, 1.4, tint=(1, .86, .74), bright=.95, dirt=.35)
     for i in range(9):
@@ -642,6 +665,7 @@ def kamal_talab():
     tag(water(20, 0, (0, 10), (.010, .034, .026), .06, 1.6, .03, n=6), WATER)
     edge = lambda x, y: -.55+.95*smoothstep(6.3, 7.3, np.sqrt((x/1.15)**2+(y-5.5)**2))
     soil(40, P("sparse_grass", 3.5, 1.0, bright=.95), .06, 240, (0, 30), edge)
+    tag(grasses(2600, (-7, 7, -5.5, -1.2), (.07, .13, .03), lambda x, y: (edge(x, y) < .22) | np.any([np.hypot(x-a, y-b) < 1.9 for a, b in [(0, -4.4), (-2.2, -0.9), (2.6, -2.2)]], 0), .085, 9, edge, .35), LEAF)
     st = P("stone_tiles_02", 2.0, 1.1, bright=1.1, dirt=.2)
     for i in range(5):
         box((0, 11.4+i*.42, .02+i*.16), (6.4, .46, .18), st, .02)
@@ -840,6 +864,9 @@ def v_ghanti():
 def v_ghee():
     """Brass pot and ladle beside glowing ghee lamps: the river-water miracle."""
     table(P("dirt_floor", 1.4, 1.0), P("medieval_red_brick", 1.4, 1.2, bright=.6), (-1.2, -.8, 1.2), 22, (1, .74, .45), 2)
+    for o in bpy.context.scene.objects:                                  # the back light would mirror as white glare in the ghee
+        if o.type == "LIGHT" and o.location.y > 1:
+            o.visible_glossy = False
     pot((-.06, .10, 0), .16, "brass")
     lathe([(0, .235), (.082, .235)], (-.06, .10, 0), mat("gheetop", (.78, .42, .05), .06), 40)
     b = brass(.4)
@@ -957,13 +984,8 @@ def v_ticket():
     cd = P("beige_wall_001", .3, .3, tint=(.90, .74, .46), bright=1.15, dirt=.2)
     for i, (x, y, r) in enumerate(((0, 0, .20), (.055, .040, -.28))):
         box((x, y, .0022+.0026*i), (.066, .036, .0020), cd, .0004, r)
-        ink = mat("ink2", (.045, .020, .012), .8)
-        for k, (yy, w) in enumerate(((.011, .044), (.0045, .052), (-.002, .036), (-.010, .050))):
-            for j in range(int(w/.0042)):
-                q = -w/2+j*.0042
-                c, s = np.cos(r), np.sin(r)
-                px, py = x+q*c-yy*s, y+q*s+yy*c
-                box((px, py, .0034+.0026*i), (.0028, .0034 if k != 1 else .0044, .0002), ink, 0, r)
+        o = sign("रेल टिकट\nप्रथम श्रेणी\nसंख्या ०१९४%d" % (2+i), (x, y, .0034+.0026*i), (.058, .030), (58, 26, 16), (226, 196, 138), r)
+        o.rotation_euler = (-np.pi/2, 0, r)
     cp = P("metal_plate", .1, .6, tint=(.82, .46, .24), bright=1.3, sat=.3, rough=.35, Metallic=1.0)
     for x, y, z in ((-.070, .034, 0), (-.052, .010, .0024), (-.080, .000, 0), (.090, -.030, 0)):
         lathe([(0, 0), (.0125, 0), (.0128, .0010), (.0125, .0022), (.0112, .0019), (0, .0019)], (x, y, z), cp, 48)
@@ -975,7 +997,23 @@ SETS = {k: v for k, v in list(globals().items()) if callable(v) and k in (
 
 
 # ------------------------------------------------------------------ shooting
-def shoot(name, view, q, preview=None, samples=20):
+def mirror(rgb, ren, sky, water, horizon, amount):
+    """Reflect the photographed sky in 3D water, rippled by the waves of the render itself."""
+    H, W = water.shape
+    k = W/1188
+    lum = ren.mean(2)
+    m = cv2.GaussianBlur(water, (0, 0), 26*k)+1e-3
+    ripple = np.clip(lum/(cv2.GaussianBlur(lum*water, (0, 0), 26*k)/m+1e-3)-1, -.65, .9)*water
+    X, Y = np.meshgrid(np.arange(W, dtype=np.float32), np.arange(H, dtype=np.float32))
+    d = np.maximum(Y-horizon, 0)
+    src = cv2.GaussianBlur(sky, (0, 0), 3*k, sigmaY=16*k)
+    img = cv2.remap(src, X, np.maximum(horizon-d-2-ripple*(20*k+.35*d), 0).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    img = img*(.90+.42*ripple)[..., None]*np.array((.97, .95, .94), np.float32)
+    w = cv2.GaussianBlur(water, (0, 0), .8)*np.clip(.92*np.exp(-d/(.17*H))+.16, 0, .95)*amount
+    return rgb*(1-w[..., None])+img*w[..., None]
+
+
+def shoot(name, view, q, preview=None, samples=13):
     """Render one camera of the current set and store it as a plate."""
     import OpenEXR
     s = bpy.context.scene
@@ -984,12 +1022,13 @@ def shoot(name, view, q, preview=None, samples=20):
     r.resolution_x, r.resolution_y = W, H
     r.film_transparent = True
     s.cycles.samples = 14 if preview else samples
-    s.cycles.adaptive_threshold = .05
+    s.cycles.adaptive_threshold, s.cycles.use_light_tree = .07, False
     vl = bpy.context.view_layer
     vl.use_pass_z = vl.use_pass_object_index = True
     cam, look = np.array(q["cam"], float), np.array(q["look"], float)
     lens = q.get("lens", 26)
     c = stage.camera(cam, look, lens, dof=q.get("dof"), fstop=q.get("fstop", 2.0))
+    outdoors = "pano" in s
     c.data.clip_start = .01
     tmp = tempfile.mkdtemp()
     png, exr = os.path.join(tmp, "a.png"), os.path.join(tmp, "a.exr")
@@ -1012,10 +1051,6 @@ def shoot(name, view, q, preview=None, samples=20):
             bg = cv2.GaussianBlur(bg, (0, 0), q.get("bg_blur", 9)*W/1188)
     else:
         bg = np.zeros_like(a[..., :3])
-    rgb = a[..., :3]*al+bg*(1-al)
-    if preview:
-        cv2.imwrite(os.path.join(preview, f"{name}.{view}.jpg"), (np.clip(rgb, 0, 1)*255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 92])
-        return
     f.media_type = "MULTI_LAYER_IMAGE"
     f.file_format, f.color_depth = "OPEN_EXR_MULTILAYER", "32"
     im.save_render(exr, scene=s)
@@ -1029,6 +1064,19 @@ def shoot(name, view, q, preview=None, samples=20):
     z = next(v for k, v in ch.items() if "Depth" in k or k.endswith(".Z") or "Z." in k)
     ix = next(v for k, v in ch.items() if "Index" in k)
     z, ix = z.reshape(H, W, -1)[..., 0], ix.reshape(H, W, -1)[..., 0]
+    if outdoors:
+        rows = np.arange(H, dtype=np.float32)[:, None]
+        p = np.radians(pitch)
+        height = cam[2]+z*(np.sin(p)-(rows-H/2)/fpx*np.cos(p))                            # metres above the ground at every pixel
+        t = np.clip((z-22)/22, 0, 1)
+        land = (np.abs(height) < .5) & (z < 1e4) & (ix < .5)
+        al = al*(1-(t*t*(3-2*t)*cv2.GaussianBlur(land.astype(np.float32), (0, 0), 1.2))[..., None])
+    rgb = a[..., :3]*al+bg*(1-al)
+    if outdoors and s.get("mirror"):
+        rgb = mirror(rgb, a[..., :3], bg, ((ix > .5) & (ix < 2.5)).astype(np.float32), H/2+fpx*np.tan(np.radians(pitch)), s["mirror"])
+    if preview:
+        cv2.imwrite(os.path.join(preview, f"{name}.{view}.jpg"), (np.clip(rgb, 0, 1)*255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 92])
+        return
     inv = np.where((z > .01) & (z < 900), 1/np.maximum(z, .5), 0)
     solid = al[..., 0]
     water, leaf, sky = ((ix > .5) & (ix < 2.5)).astype(np.float32), (np.abs(ix-3) < .5).astype(np.float32)*.6, np.zeros((H, W), np.float32)
@@ -1062,7 +1110,7 @@ def main(a):
         if not vs:
             continue
         t = time.time()
-        stage.reset(100, 100, 24, bounces=5)
+        stage.reset(100, 100, 24, bounces=3)
         SETS[n]()
         t1 = time.time()
         for v in vs:

@@ -63,7 +63,10 @@ def sprite(name):
 def cast_info():
     import json
     p = os.path.join(ROOT, "assets", "cast", "cast.json")
-    return json.load(open(p)) if os.path.exists(p) else {}
+    if not os.path.exists(p):
+        return {}
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
 
 
 # ------------------------------------------------------------------ background

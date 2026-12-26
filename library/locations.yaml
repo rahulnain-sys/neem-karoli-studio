@@ -52,7 +52,7 @@ shila_gufa:     {pano: phalzer_forest_01, name: "शिला के नीच�
 shila_van:      {pano: felsenlabyrinth, name: "शिलाओं का वन", tags: [forest, hills, day], views: {a: [-72, 0, 54], b: [52, 0, 52]}}
 vat_chhaya:     {pano: green_sanctuary, name: "वट की छाया", tags: [tree, forest, day], views: {a: [-146, 0, 54], b: [-62, 0, 54], c: [64, 0, 52]}, fx: [dust]}
 gufa_van:       {pano: forest_cave, name: "वन की गुफा", tags: [cave, forest, autumn], views: {a: [86, -2, 50], b: [-58, 0, 54], c: [18, 0, 52]}}
-gufa_dwar:      {pano: cave_wall, name: "गुफा का द्वार", tags: [cave, waterfall, day], views: {a: [124, 0, 54], b: [-142, 0, 54], c: [8, 0, 56]}}
+gufa_dwar:      {pano: cave_wall, wb: [1.13, 1.0, 0.80], name: "गुफा का द्वार", tags: [cave, waterfall, day], views: {a: [124, 0, 54], b: [-142, 0, 54], c: [8, 0, 56]}}
 patjhad:        {pano: autumn_forest_04, name: "पतझड़ का वन", tags: [forest, autumn, sunset, gold], views: {a: [52, 0, 52], b: [-152, 0, 52]}, fx: [dust]}
 # ---- fields and roads
 khet_sadak:     {pano: mealie_road, name: "खेतों के बीच सड़क", tags: [path, field, village, gold, dawn], views: {a: [-122, -3, 52], b: [55, -4, 52], c: [-40, -3, 52]}, fx: [birds]}

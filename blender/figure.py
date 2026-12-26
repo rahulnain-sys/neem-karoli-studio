@@ -53,10 +53,28 @@ def body_skin(lo, ids, q, x, level=2, skin=hero.SKIN):
     return v+hero.normals(v, F)*disp[:, None], F, rest, np.clip(col, .002, 1), rough
 
 
+def under(V, out, blanket, faces, gap=.085):
+    """Keep clothes below the blanket that lies on them: vertices that touch or pierce it are pressed inwards."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    t = BVHTree.FromPolygons([tuple(p) for p in blanket], [tuple(int(i) for i in f) for f in faces])
+    V = V.copy()
+    for i, (p, o) in enumerate(zip(V, out)):
+        q = t.find_nearest(Vector(p), .5)[0]
+        if q is None:
+            continue
+        d = p-np.array(q)
+        h = d @ o
+        side = np.linalg.norm(d-h*o)
+        if h > -gap:
+            V[i] = p-o*(h+gap)*(1-ss(.03, .16, side))
+    return V
+
+
 class Figure:
     def __init__(self, pose="seated", style="shoulder", density=1.0, fuzz=0, clothes=True):
         import bpy
-        from mesh import make_mesh, set_vcol
+        from mesh import make_mesh, set_vcol, mat
         self.pose = pose
         self.head = hero.Hero(density)
         lo = hero.low_shape()
@@ -73,7 +91,10 @@ class Figure:
             b = np.array(order)[np.asarray(W.argmax(1)).ravel()]
             covered = "RL" if style == "shoulder" else "L" if pose.endswith(("bless", "teach")) else ""
             gone = np.array([n[-1:] in covered and n[-2:-1] == "." and n.startswith(("lowerarm", "wrist", "finger", "metacarpal")) for n in b])
-            f = f[~gone[F[f]].any(1)]
+            inside = np.array([n.startswith(("spine", "breast", "clavicle", "shoulder", "upperarm", "pelvis", "root")) for n in b]) & (lo[:, 2] < 5.45)
+            for sd in "RL":                                      # skin that the kurta covers cannot show through it
+                inside |= np.array([n.startswith("lowerarm") and n.endswith(sd) for n in b]) & (outfit._forearm(lo, sd) < (.42 if sd == "R" else .02))
+            f = f[~(gone | inside)[F[f]].any(1)]
         ids, inv = np.unique(F[f], return_inverse=True)
         v, bf, rest, col, rough = body_skin(lo, ids, inv.reshape(-1, 4), x)
         self.body = make_mesh("body", v, bf, self.head.ob.data.materials[0])
@@ -85,15 +106,23 @@ class Figure:
         o = self.o = outfit.dress(pose, style)
         self.floor = float(o["floor"])
         cotton = outfit.cotton_material()
-        kf = o["kurta_f"]
-        if style == "open":                                      # the left cuff stays inside the blanket
-            from scipy.spatial import cKDTree
-            order, _, W = H.rig()
-            near = np.array(order)[np.asarray(W.argmax(1)).ravel()][cKDTree(x[:13380]).query(o["kurta"])[1]]
-            gone = np.array([n in ("lowerarm02.L", "wrist.L") or (n.endswith(".L") and n.startswith(("finger", "metacarpal"))) for n in near])
-            kf = kf[~gone[kf].any(1)]
-        self.kurta = _smooth(make_mesh("kurta", o["kurta"], kf, cotton), 2, .022, 1)
-        make_mesh("neckband", *outfit.hem(np.asarray(o["kurta"], float), o["kurta_f"]), cotton)
+        self.kurta = _smooth(make_mesh("kurta", o["kurta"], o["kurta_f"], cotton), 2, .022, 1)
+        joint = lambda b_: (self.M[b_] @ np.r_[self.P[b_][0], 1])[:3]
+        kv, kf = np.asarray(o["kurta"], float), o["kurta_f"]
+        tuck = style == "open"
+        trims, loops = outfit.trims(kv, kf, joint("neck01"))
+        edge = outfit.cuff(kv, loops, joint("wrist.R"), joint("lowerarm01.R"))
+        self.trims = []
+        if tuck:
+            bl = np.asarray(o["blanket"], float), o["blanket_f"]
+            kv = under(kv, hero.normals(kv, kf), *bl)
+            self.kurta.data.vertices.foreach_set("co", kv.astype(np.float32).ravel())
+            c = joint("neck01")*[1, 1, 0]
+            flat = lambda V: (V*[1, 1, 0]-c)/np.linalg.norm(V*[1, 1, 0]-c, axis=1, keepdims=True)
+            trims = [(k, under(V, flat(V), *bl) if k == "cloth" else V, Q) for k, V, Q in trims]
+        for kind, V, Q in trims+([edge] if edge else []):
+            m = cotton if kind == "cloth" else mat("button", (.50, .42, .30), .35)
+            self.trims.append((make_mesh(kind, V, Q, m), np.asarray(V, float)))
         self.dhoti = _smooth(make_mesh("dhoti", o["dhoti"], o["dhoti_f"], cotton), 1, .018, 0)
         w, h = o["size"]
         self.blanket = make_mesh("blanket", o["blanket"], o["blanket_f"], outfit.wool_material(w, h))
@@ -106,7 +135,7 @@ class Figure:
         self.fringe(hero.hair_material("yarn"))
         if fuzz:
             self.wool(fuzz)
-        self.cloth0 = {k: np.asarray(o[k], float) for k in ("kurta", "blanket")}
+        self.cloth0 = dict(kurta=kv, blanket=np.asarray(o["blanket"], float))
 
     def fringe(self, m, gap=.085, length=.46):
         """Twisted tassels along both short ends of the blanket."""
@@ -162,8 +191,7 @@ class Figure:
 
     def breathe(self, a):
         """a in -1..1: chest and shoulders rise a little."""
-        for k, ob in (("kurta", self.kurta), ("blanket", self.blanket)):
-            X = self.cloth0[k]
+        for ob, X in [(self.kurta, self.cloth0["kurta"]), (self.blanket, self.cloth0["blanket"])]+self.trims:
             w = ss(1.0, 4.6, X[:, 2])*ss(7.2, 6.2, X[:, 2])
             Y = X+np.c_[X[:, 0]*.006, -.020*np.ones(len(X)), .016*np.ones(len(X))]*(a*w)[:, None]
             ob.data.vertices.foreach_set("co", Y.astype(np.float32).ravel())

@@ -76,10 +76,29 @@ def wool_material(width, height):
     return m
 
 
-def cotton_material(color=(.90, .87, .80)):
-    """Hand-spun khadi."""
+def cotton_material(color=(1.0, .955, .87)):
+    """Hand-spun khadi: warm off-white (never blown out), with thread-level weave and soft creases from wear."""
     import pbr
-    return pbr.material("rough_linen", 1.25, .8, tint=color, sat=0, bright=1.6, rough=.92, Sheen_Weight=.25, Subsurface_Weight=.08, Subsurface_Scale=.03)
+    m = pbr.material("rough_linen", 1.25, 1.1, tint=color, sat=0, bright=1.14, rough=.92, Sheen_Weight=.22, Subsurface_Weight=.06, Subsurface_Scale=.03)
+    if "creases" in m:
+        return m
+    m["creases"] = 1
+    nt = m.node_tree
+    N, L = nt.nodes.new, nt.links.new
+    b = nt.nodes["Principled BSDF"]
+    tc, mp = N("ShaderNodeTexCoord"), N("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.0, 1.0, .38)                          # creases hang downwards
+    n, r, k = N("ShaderNodeTexNoise"), N("ShaderNodeMath"), N("ShaderNodeBump")
+    n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Distortion"].default_value = 2.1, 3, 1.1
+    r.operation = "SMOOTH_MIN"
+    r.inputs[1].default_value, r.inputs[2].default_value = .55, .12              # ridged: sharp valleys, soft tops
+    k.inputs["Strength"].default_value, k.inputs["Distance"].default_value = .5, .16
+    L(tc.outputs["Object"], mp.inputs[0]), L(mp.outputs[0], n.inputs["Vector"]), L(n.outputs[0], r.inputs[0]), L(r.outputs[0], k.inputs["Height"])
+    old = b.inputs["Normal"].links
+    if old:
+        L(old[0].from_socket, k.inputs["Normal"])
+    L(k.outputs[0], b.inputs["Normal"])
+    return m
 
 
 # ------------------------------------------------------------------ garments
@@ -88,19 +107,55 @@ def _bones(v):
     return np.array(order)[np.asarray(W.argmax(1)).ravel()]
 
 
-def kurta(v, x):
-    """Loose cotton shirt grown from the torso and upper arms, softened so no anatomy shows through."""
+def _forearm(v, sd):
+    """0 at the elbow, 1 at the wrist, for every vertex."""
+    P = H.bone_points(v)
+    a, w = P["lowerarm01."+sd][0], P["wrist."+sd][0]
+    return ((v-a) @ (w-a))/((w-a) @ (w-a))
+
+
+def cut_kurta(v):
+    """Pattern of the kurta on the body mesh: torso, right sleeve to the wrist, left sleeve to the elbow (it stays in the blanket)."""
     _, F, _, _, _, FG = H.base()
     b = _bones(v)
-    ok = np.array([n.startswith(("spine", "breast", "clavicle", "shoulder", "upperarm", "pelvis", "root")) or n.startswith("lowerarm01") for n in b])
-    neck = (v[:, 2] > 6.30+.20*np.abs(v[:, 1]+.05)) & (np.abs(v[:, 0]) < 1.1)            # round neck opening
-    ok &= ~neck & (v[:, 2] > -.35)
+    ok = np.array([n.startswith(("spine", "breast", "clavicle", "shoulder", "upperarm", "pelvis", "root", "lowerarm")) for n in b])
+    for sd, end in (("R", .86), ("L", .10)):
+        ok &= ~(np.array([n.startswith("lowerarm") and n.endswith(sd) for n in b]) & (_forearm(v, sd) > end))
+    y = np.clip((v[:, 1]+.60)/.95, 0, 1)                                       # close round neck: lower in front, high behind
+    ok &= ~((v[:, 2] > 6.00+.42*y*y*(3-2*y)+.30*(np.abs(v[:, 0])/1.02)**4.4) & (np.abs(v[:, 0]) < 1.25)) & (v[:, 2] > -.35)
     f = F[FG["body"]]
     f = f[ok[f].all(1)]
     ids, inv = np.unique(f, return_inverse=True)
-    q = inv.reshape(-1, 4)
-    p, r = x[ids].copy(), v[ids].copy()
+    return ids, _even(v[ids], inv.reshape(-1, 4))
+
+
+def _even(p, q, tiny=.115):
+    """Melt anatomical detail (navel, nipples) in the body mesh into single points: cloth sewn from such tiny
+    patches knots up in the simulation. Faces that collapse are dropped, unused points are left loose."""
     from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    e = np.unique(np.sort(np.concatenate([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 3]], q[:, [3, 0]]]), 1), axis=0)
+    L = np.linalg.norm(p[e[:, 0]]-p[e[:, 1]], axis=1)
+    front = (p[:, 1] < 0) & (np.abs(p[:, 0]) < 1.9) & (p[:, 2] < 5.6)
+    k = (L < tiny) & front[e].all(1)
+    _, c = connected_components(coo_matrix((np.ones(k.sum()), (e[k, 0], e[k, 1])), (len(p),)*2), directed=False)
+    first = np.full(c.max()+1, -1)
+    for i in np.argsort(np.linalg.norm(p-0, axis=1))[::-1]:
+        first[c[i]] = i
+    q = first[c][q]
+    out = []
+    for f in q:
+        u = [a for i, a in enumerate(f) if a != f[i-1]]
+        if len(set(u)) == len(u) and len(u) >= 3:
+            out.append(u if len(u) == 4 else [u[0], u[1], u[2], u[2]])
+    return np.array(out)
+
+
+def drape_on(v, x, ids, q):
+    """The pattern sewn loosely around the body in the shape x: room at the belly and in the sleeves, edges cut clean."""
+    from scipy.sparse import coo_matrix
+    b = _bones(v)[ids]
+    p, r = x[ids].copy(), v[ids]
     e = np.concatenate([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 3]], q[:, [3, 0]]])
     A = coo_matrix((np.ones(2*len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (len(ids),)*2).tocsr()
     A.data[:] = 1
@@ -109,14 +164,22 @@ def kurta(v, x):
     for _ in range(14):
         n = (A @ n)/d
     n /= np.linalg.norm(n, axis=1, keepdims=True)
-    for _ in range(6):
+    for _ in range(8):
         p = .5*p+.5*(A @ p)/d
-    return p+n*.15, q
+    sleeve = np.array([k.startswith(("lowerarm", "upperarm")) for k in b], float)[:, None]
+    for _ in range(6):
+        sleeve = .5*sleeve+.5*(A @ sleeve)/d
+    belly = hero.ss(5.3, 3.4, r[:, 2])[:, None]*(1-sleeve)
+    p = p+n*(.13+.17*belly+.13*sleeve)
+    for l in boundary(p, q):                                                   # tailor's edges: no stair-steps from the body mesh
+        for _ in range(12):
+            p[l] = .5*p[l]+.25*(p[np.roll(l, 1)]+p[np.roll(l, -1)])
+    return p
 
 
 def shirt(v, x, nk):
-    """Kurta cut generously and simulated finely, so real cotton wrinkles gather at the elbows, armpits and belly.
-    Hands are left out of the body it falls on: resting in the lap they would pinch the cloth."""
+    """Kurta cut for straight arms and simulated on the posed body: like real cotton it bunches where the arm bends,
+    gathers at the armpit and hangs loose at the belly. The hand is left out of the body it falls on."""
     import bpy
     b = _bones(v)
     hand = np.array([n.startswith(("wrist", "finger", "metacarpal")) for n in b])
@@ -128,13 +191,16 @@ def shirt(v, x, nk):
         y[k] = tip+(x[k]-tip)*.04
     bv, bf, _, _ = H.submesh(y)
     skin = drape.as_collider(drape.collider(bv, bf, .13, .015), 10, .04)
-    kv, kf = kurta(v, x)
-    kv, kf, _ = hero.subdivide(kv, kf, 1)
-    c = kv.mean(0)
+    ids, q = cut_kurta(v)
+    used, q = np.unique(q, return_inverse=True)
+    ids, q = ids[used], q.reshape(-1, 4)
+    kv, kf, _ = hero.subdivide(drape_on(v, x, ids, q), q, 1)
+    flat, _, _ = hero.subdivide(drape_on(v, v, ids, q), q, 1)       # the cloth's own size, as cut
+    c = flat.mean(0)
+    flat = (flat-c)*[1.10, 1.10, 1.13]+c
     kv = kv+hero.normals(kv, kf)*(.05*(hero.value_noise(kv*1.3, 4)-.4))[:, None]
-    rest = (kv-c)*[1.13, 1.08, 1.12]+c
-    top = np.where(kv[:, 2] > nk[2]-.55)[0]
-    kv = drape.simulate(kv, kf, [(top, .85, None)], rest=rest, frames=44, mass=.12, bend=.10, stiff=14, selfcol=True, gap=.03)
+    top = np.where(kv[:, 2] > nk[2]-.50)[0]
+    kv = drape.simulate(kv, kf, [(top, .85, None)], rest=flat, frames=56, mass=.14, bend=.05, stiff=14, selfcol=True, gap=.03)
     bpy.data.objects.remove(skin)
     return kv, kf
 
@@ -142,7 +208,7 @@ def shirt(v, x, nk):
 def boundary(p, q):
     """Open edges of a mesh as ordered loops of vertex ids, highest first."""
     e = np.sort(np.concatenate([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 3]], q[:, [3, 0]]]), 1)
-    u, c = np.unique(e, axis=0, return_counts=True)
+    u, c = np.unique(e[e[:, 0] != e[:, 1]], axis=0, return_counts=True)
     nb = {}
     for a, b in u[c == 1]:
         nb.setdefault(a, []).append(b), nb.setdefault(b, []).append(a)
@@ -162,25 +228,84 @@ def boundary(p, q):
     return sorted((l for l in loops if len(l) > 12), key=lambda l: -p[l, 2].mean())
 
 
-def hem(p, q, width=.075):
-    """A neat stitched band along the neckline."""
-    L = p[boundary(p, q)[0]]
-    for _ in range(10):
+def _loop(p, l, n=160, smooth=14):
+    """A boundary loop as an even, smooth closed curve."""
+    L = p[l]
+    for _ in range(smooth):
         L = .5*L+.25*(np.roll(L, 1, 0)+np.roll(L, -1, 0))
-    c = L.mean(0)
-    t = np.roll(L, -1, 0)-np.roll(L, 1, 0)
-    t /= np.linalg.norm(t, axis=1, keepdims=True)
-    o = L-c
-    o -= (o*t).sum(1, keepdims=True)*t
-    o /= np.linalg.norm(o, axis=1, keepdims=True)
-    n = np.cross(t, o)
-    n *= np.sign(n[:, 2].mean())
-    a = np.linspace(0, 2*np.pi, 11)[:-1]
-    V = np.concatenate([L+o*.030*np.cos(k)+n*width*np.sin(k)+o*.012 for k in a])
-    m = len(L)
-    i = np.arange(m)
-    Q = np.concatenate([np.stack([j*m+i, j*m+(i+1) % m, ((j+1) % 10)*m+(i+1) % m, ((j+1) % 10)*m+i], 1) for j in range(10)])
+    c = np.r_[L, L[:1]]
+    s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]
+    t = np.linspace(0, s_[-1], n, endpoint=False)
+    return np.stack([np.interp(t, s_, c[:, k]) for k in range(3)], 1)
+
+
+def _band(L, up, out, height, thick=.030, closed=True):
+    """A stitched strip of doubled cloth standing on the curve L. up/out: unit vectors per point."""
+    prof = [(-.05, 0), (0, thick), (height*.5, thick*1.15), (height*.94, thick), (height, .4*thick), (height*.96, -.3*thick), (0, -.2*thick)]
+    V = np.concatenate([L+up*a+out*o for a, o in prof])
+    m, k = len(L), len(prof)
+    i = np.arange(m if closed else m-1)
+    Q = np.concatenate([np.stack([j*m+i, j*m+(i+1) % m, (j+1)*m+(i+1) % m, (j+1)*m+i], 1) for j in range(k-1)])
     return V, Q
+
+
+def trims(p, q, nk, tree=None):
+    """Collar band, button placket, buttons and the right cuff: list of (kind, verts, quads)."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    loops = boundary(p, q)
+    d = [np.linalg.norm(p[l].mean(0)-nk) for l in loops]
+    neck = loops[int(np.argmin(d))]
+    L = _loop(p, neck)
+    c = L.mean(0)
+    front = int(np.argmin(L[:, 1]+.6*np.abs(L[:, 0]-c[0])))
+    L = np.roll(L, -front, 0)
+    out = L-c
+    out[:, 2] = 0
+    out /= np.linalg.norm(out, axis=1, keepdims=True)
+    up = np.array([0, 0, 1.0])-out*.34                                         # leans in towards the neck
+    up /= np.linalg.norm(up, axis=1, keepdims=True)
+    k = slice(2, -1)                                                           # small opening at the throat
+    T = [("cloth", *_band(L[k], up[k], out[k], .235, closed=False))]
+    bvh = BVHTree.FromPolygons([tuple(a) for a in p], [tuple(int(t) for t in f) for f in q])
+    top = L[0]
+    cols, rows = np.linspace(-.17, .17, 7), np.linspace(.02, 2.05, 30)
+    G = np.full((len(rows), len(cols), 3), np.nan)
+    for a, dz in enumerate(rows):
+        for b_, dx in enumerate(cols):
+            h = bvh.ray_cast(Vector((top[0]+dx, -9, top[2]-dz)), Vector((0, 1, 0)))[0]
+            if h is not None:
+                G[a, b_] = h
+    if np.isfinite(G).all():
+        for _ in range(3):
+            G[1:-1] = .5*G[1:-1]+.25*(G[2:]+G[:-2])
+        lift = np.array([.004, .034, .040, .040, .040, .034, .004])
+        V = (G+np.array([0, -1, 0])*lift[None, :, None]).reshape(-1, 3)
+        g = np.arange(len(V)).reshape(len(rows), len(cols))
+        T.append(("cloth", V, np.stack([g[:-1, :-1], g[:-1, 1:], g[1:, 1:], g[1:, :-1]], -1).reshape(-1, 4)))
+        for dz in (.26, .86, 1.46):
+            i = int(np.argmin(np.abs(rows-dz)))
+            o = G[i, 3]+[0, -.058, 0]
+            a = np.linspace(0, 2*np.pi, 18, endpoint=False)
+            rings = [(.0, -.012), (.030, -.010), (.047, -.016), (.055, -.004), (.050, .018)]
+            V = np.concatenate([o+np.stack([r_*np.cos(a), np.full(18, y), r_*np.sin(a)], 1) for r_, y in rings])
+            j = np.arange(18)
+            T.append(("button", V, np.concatenate([np.stack([m*18+j, m*18+(j+1) % 18, (m+1)*18+(j+1) % 18, (m+1)*18+j], 1) for m in range(4)])))
+    return T, loops
+
+
+def cuff(p, loops, wrist, elbow):
+    """Turned-back edge of the right sleeve."""
+    w = loops[int(np.argmin([np.linalg.norm(p[l].mean(0)-wrist) for l in loops]))]
+    if np.linalg.norm(p[w].mean(0)-wrist) > 1.6:
+        return None
+    L = _loop(p, w, 90, 8)
+    ax = np.asarray(wrist, float)-elbow
+    ax /= np.linalg.norm(ax)
+    out = L-L.mean(0)
+    out -= (out @ ax)[:, None]*ax
+    out /= np.linalg.norm(out, axis=1, keepdims=True)
+    return ("cloth", *_band(L-ax*.16, np.tile(ax, (len(L), 1)), out, .19, .026))
 
 
 def dress(pose, style, step=.17, force=False, log=print):

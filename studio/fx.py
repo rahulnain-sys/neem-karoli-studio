@@ -135,12 +135,12 @@ def apply(img, kinds, t, scene):
         elif k == "flashes":
             r = np.random.default_rng(11)
             y, x = np.mgrid[0:H:8, 0:W:8].astype(np.float32)
-            for q in range(5):
-                per, ph, cx = r.uniform(1.1, 2.6), r.uniform(0, 3), r.uniform(0, W)
-                u = ((t+ph) % per)/per
-                a = np.exp(-u*per*9)*(1+.5*np.sin(u*90))
+            for q in range(3):                              # distant shells: slow glows, about one a second, never a strobe
+                per, cx = 3.3, r.uniform(0, W)
+                u = (t+per*q/3+r.uniform(-.2, .2)) % per
+                a = min(u/.14, 1)*np.exp(-max(u-.14, 0)*3.4)
                 if a > .02:
-                    g = np.exp(-(((x-cx)/230)**2+((y-1010)/170)**2)).astype(np.float32)*a*.75
+                    g = np.exp(-(((x-cx)/250)**2+((y-1010)/170)**2)).astype(np.float32)*a*.42
                     img += cv2.resize(g, (W, H))[..., None]*np.array((.18, .50, 1.0), np.float32)
             for q in range(7):                              # tracer rounds
                 per, ph = r.uniform(.9, 2.2), r.uniform(0, 2)

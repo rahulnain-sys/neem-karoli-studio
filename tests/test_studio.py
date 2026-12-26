@@ -2,7 +2,7 @@
 import glob, os, sys, tempfile, unittest
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from studio import actor, compose, director, hindi, library, music, pipeline, text, voice
+from studio import actor, compose, director, hindi, library, music, pipeline, review, text, voice
 
 
 class Hindi(unittest.TestCase):
@@ -136,6 +136,25 @@ class Look(unittest.TestCase):
             m = music.score(8, r)
             self.assertEqual(len(m), 8*music.SR)
             self.assertTrue(np.isfinite(m).all() and np.abs(m).max() <= 1)
+
+
+class Review(unittest.TestCase):
+    def setUp(self):
+        self.change, self.bright = np.full(239, 1.0), np.full(240, 90.0)
+
+    def test_a_smooth_video_passes(self):
+        self.assertEqual(review.faults(self.change, self.bright, [0, 5], 24), [])
+
+    def test_a_jump_is_found_but_a_cut_is_fine(self):
+        self.change[int(5*24)] = 30                                # exactly at the cut
+        self.assertEqual(review.faults(self.change, self.bright, [0, 5], 24), [])
+        self.change[int(8*24)] = 30
+        self.assertIn("jumps at 8.0s", review.faults(self.change, self.bright, [0, 5], 24)[0])
+
+    def test_strobing_is_found(self):
+        for i in range(5):
+            self.bright[168+i*5:170+i*5] = 160
+        self.assertTrue(any("flashes" in f for f in review.faults(self.change, self.bright, [0], 24)))
 
 
 if __name__ == "__main__":

@@ -45,8 +45,8 @@ def make_mesh(name, v, f, m, smooth=True):
     me.polygons.foreach_set("loop_start", np.arange(0, f.size, f.shape[1], dtype=np.int32))
     me.update(calc_edges=True)
     me.validate()
-    if smooth:
-        me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
+    # always explicit: Blender treats new faces as smooth, and a flat wall shaded as a curve lets sunlight through
+    me.polygons.foreach_set("use_smooth", np.full(len(me.polygons), bool(smooth)))
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     if m:

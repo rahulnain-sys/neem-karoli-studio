@@ -133,8 +133,8 @@ def wrap(neck, floor, style="shoulder", step=.22, width=23.0, height=14.0, log=p
     if style == "shoulder":                                # left end thrown over the right shoulder, as in the reference
         right = [(1, *cR), at(22, -4.6, -.6, .5), at(44, -2.0, -2.9, -.6), at(62, .7, -2.55, -1.9), at(N, 1.0, -2.35, -2.3)]
         left = [(1, *cL), at(22, 4.8, .2, .6), at(48, 4.4, -2.4, -.1), at(72, .8, -3.4, -.45), at(90, -1.7, -2.3, .20), at(104, -2.45, -.3, .10), at(N, -2.0, 1.0, -.85)]
-    else:                                                  # open front: both edges hang from the shoulders, right hand free
-        right = [(1, *cR), at(22, -4.7, -.2, .6), at(48, -3.3, -1.5, -.9), at(N, -2.35, -1.55, -2.35)]
+    else:                                                  # open front: the right edge falls behind the arm, which stays free
+        right = [(1, *cR), at(22, -4.7, 1.2, .5), at(52, -4.0, 1.6, -.9), at(N, -2.75, 1.05, -2.7)]
         left = [(1, *cL), at(22, 4.7, -.4, .6), at(48, 2.4, -2.9, -.5), at(70, -.1, -2.75, -1.55), at(N, -1.05, -2.45, -2.20)]
     neckpath = [(1, *X[neckpin].mean(0)), at(26, 0, .95, .62), at(N, 0, .82, .50)]
     flat = np.stack([u, np.zeros_like(u), -w], 1)
