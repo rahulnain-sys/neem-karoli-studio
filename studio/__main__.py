@@ -3,8 +3,9 @@
    python -m studio 04 ...          -> make specific episodes (id prefix or a path)
    python -m studio list            -> show the library and what is already done
    python -m studio check [ids]     -> validate scripts and print durations, no rendering
+   python -m studio places          -> show every place, its views, tags and how often it was used
    python -m studio write [-n 3]    -> have Claude write new scripts into the library"""
-import argparse, datetime, glob, json, os, sys
+import argparse, datetime, glob, json, os
 from . import pipeline, voice, writer
 
 ROOT = pipeline.ROOT
@@ -47,6 +48,12 @@ def main():
             tl = pipeline.build(pipeline.load(p))
             ok = 40 <= tl["total"] <= 120
             print(f"{'✔' if ok else '✗'} {name(p):34s} {tl['total']:5.1f}s", flush=True)
+        return
+    if cmd == "places":
+        from . import director, library as lib
+        use = [v for ps in director.ledger().values() for v in ps]
+        for k, p in lib.places().items():
+            print(f"{k:20s} {''.join(p['views']):5s} used {sum(v.split('.')[0] == k for v in use):2d}x  {p['name']}  [{', '.join(p['tags'])}]")
         return
     if cmd == "write":
         writer.write(a.n)

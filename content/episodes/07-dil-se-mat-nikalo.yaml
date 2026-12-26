@@ -8,42 +8,61 @@ description: |
   जिससे महीनों से बात नहीं हुई, आज उसे यह वीडियो भेज दीजिए 🙏
 hashtags: [Forgiveness, SpiritualGyan, Rishte, Motivation]
 shots:
-  - scene: banyan
-    take: close
+  - place: upvan
+    take: front
     cam: push
-    amb: birds
     lines:
       - "किससे नाराज़ है बेटा?"
-      - "भाई से? मित्र से? या अपने आप से?"
-  - scene: banyan
-    take: mid
+  - place: upvan
+    take: left
     cam: push
-    amb: birds
+    lines:
+      - "भाई से? मित्र से? या अपने आप से?"
+  - place: baadal_ghati
+    take: teach
+    cam: push
     lines:
       - "क्रोध आता है, तो आने दे। वह बादल है, चला जाएगा।"
-      - "पर एक भूल मत करना। किसी को, अपने दिल से मत निकालना।"
-  - scene: banyan
-    take: close_r
+  - place: baadal_ghati
+    take: right
     cam: push
-    amb: birds
+    lines:
+      - "पर एक भूल मत करना। किसी को, अपने दिल से मत निकालना।"
+  - place: ghat_raat.b
+    take: front
+    cam: push
     bell: true
     lines:
       - "दिल एक दीया है। जब तू किसी के लिए दरवाज़ा बंद करता है, तो अँधेरा, तेरे ही घर में होता है।"
-  - scene: banyan
-    take: wide
+  - place: van_ujala
+    take: profile
     cam: push
-    amb: birds
     lines:
       - "जिसने तुझे चोट दी, वह भी भीतर से दुखी है।"
+  - place: van_ujala
+    take: teach
+    cam: push
+    lines:
       - "उसे समझाना पड़े, तो समझा। दूर रहना पड़े, तो दूर रह।"
+  - place: baag
+    take: sit
+    cam: push
+    lines:
       - "पर मन में, उसके लिए प्रेम रख।"
-  - scene: banyan
-    take: close
-    cam: pull
-    halo: 0.6
-    amb: birds
+  - place: kuti.c
+    take: left
+    cam: push
     bell: true
     lines:
       - "आज रात, जिससे रूठा है, उसके लिए एक प्रार्थना कर।"
+  - place: jheel_suryoday
+    take: low
+    cam: pull
+    halo: 0.6
+    lines:
       - "देखना, सबसे पहले, तेरा ही मन हल्का होगा।"
+  - place: bhor_gulabi
+    take: namaste
+    cam: pull
+    lines:
       - "राम, राम।"

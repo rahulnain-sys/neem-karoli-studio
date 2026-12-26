@@ -27,11 +27,12 @@ def flow(a, b):
     return d.calc(g(a), g(b), None)
 
 
-def morph(a, b, f, t, crisp=0.0):
+def morph(a, b, f, t, crisp=0.0, at=None):
     """Motion-compensated in-between. Averaging two renders softens beard hair, so `crisp`
-    restores detail in proportion to the mix; otherwise the texture would pulse between poses."""
+    restores detail in proportion to the mix; otherwise the texture would pulse between poses.
+    `at` = where to sample from (a head nod), so everything happens in one clean resampling."""
     h, w = a.shape[:2]
-    X, Y = grid(h, w)
+    X, Y = at or grid(h, w)
     q = cv2.INTER_CUBIC if crisp else cv2.INTER_LINEAR
     A = cv2.remap(a, X-t*f[..., 0], Y-t*f[..., 1], q, borderMode=cv2.BORDER_REPLICATE)
     B = cv2.remap(b, X+(1-t)*f[..., 0], Y+(1-t)*f[..., 1], q, borderMode=cv2.BORDER_REPLICATE)
@@ -53,11 +54,29 @@ class Take:
         self.meta = self._json("take")
         self.n = self.meta["n"]
         self.w, self.h = self.meta["size"]
+        self.meta.setdefault("blinks", self.meta.get("lids", []))
 
     @functools.lru_cache(200)
     def _u8(self, i, tag):                      # kept as bytes: many workers share one machine
-        a = load_rgba(os.path.join(self.d, f"p{i:02d}{'_'+tag if tag else ''}.webp"))
-        return (a*255+.5).astype(np.uint8)
+        p = os.path.join(self.d, f"p{i:02d}{'_'+tag if tag else ''}.webp")
+        a = self._carry(i, tag) if tag and not os.path.exists(p) else load_rgba(p)
+        if tag:                                 # the renderer may round a crop by one pixel
+            x0, y0, x1, y1 = self.box(i)["eyes" if tag in ("half", "closed", "up") else "mouth"]
+            if a.shape[:2] != (y1-y0, x1-x0):
+                a = cv2.resize(a, (x1-x0, y1-y0), interpolation=cv2.INTER_CUBIC)
+        return (np.clip(a, 0, 1)*255+.5).astype(np.uint8)
+
+    def _carry(self, i, tag):
+        """Expression crops exist for every second head pose; bring the neighbour's over along the head movement."""
+        j, key = (i-1) % self.n, "eyes" if tag in ("half", "closed", "up") else "mouth"
+        full = self.img(j).copy()
+        x0, y0, x1, y1 = self.box(j)[key]
+        full[y0:y1, x0:x1] = self.img(j, tag)
+        f = self.pose_flow(j)
+        x0, y0, x1, y1 = self.box(i)[key]
+        X, Y = np.meshgrid(np.arange(x0, x1, dtype=np.float32), np.arange(y0, y1, dtype=np.float32))
+        g = f[y0:y1, x0:x1]
+        return cv2.remap(full, X-g[..., 0], Y-g[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
 
     def img(self, i, tag=""):
         return self._u8(i, tag).astype(np.float32)/255
@@ -69,6 +88,27 @@ class Take:
     def _json(self, name):
         with open(os.path.join(self.d, name+".json")) as f:
             return json.load(f)
+
+    @functools.lru_cache(24)
+    def lights(self, i, tag=""):
+        """Share of light from each studio lamp (keyL, keyR, fill, rimL, rimR), half size, bleeding past the outline."""
+        from PIL import Image
+        p = os.path.join(self.d, f"seat_{tag}_light.webp" if tag else f"p{i:02d}_light.webp")
+        a = (np.asarray(Image.open(p).convert("RGB")).astype(np.float32)/255)**2
+        h = a.shape[0]//2
+        t, b = a[:h], a[h:]
+        F = np.dstack([t[..., 0], t[..., 1], b[..., 1], t[..., 2], b[..., 0]])
+        return F/np.maximum(F.sum(-1, keepdims=True), 1e-3)
+
+    def light_at(self, t):
+        p = float(t/LOOP % 1)*self.n
+        i, f = int(p) % self.n, p-int(p)
+        a = self.lights(i)
+        return a if f < .02 else a*(1-f)+self.lights((i+1) % self.n)*f
+
+    @functools.lru_cache(4)
+    def seat(self, kind):
+        return load_rgba(os.path.join(self.d, f"seat_{kind}.webp"))
 
     @functools.lru_cache(8)
     def pose_flow(self, i):
@@ -91,7 +131,7 @@ class Take:
             m2 = "rest"
         if not (m1 == m2 == "rest"):
             a, b = self._crop(i, m1, "mouth"), self._crop(i, m2, "mouth")
-            c = a if m1 == m2 or k < .04 else (b if k > .96 else morph(a, b, flow(a, b), k))
+            c = a if m1 == m2 or k < .04 else (b if k > .96 else morph(a, b, self.lip_flow(i, m1, m2), k))
             self._paste(out, c, self.box(i)["mouth"])
         if brow > .03 and blink <= .02 and "up" in self.meta["blinks"]:
             a = self._crop(i, "rest", "eyes")
@@ -104,6 +144,10 @@ class Take:
             self._paste(out, e, self.box(i)["eyes"])
         return out
 
+    @functools.lru_cache(160)
+    def lip_flow(self, i, m1, m2):
+        return flow(self._crop(i, m1, "mouth"), self._crop(i, m2, "mouth"))
+
     @staticmethod
     def _paste(out, c, box):
         x0, y0, x1, y1 = box
@@ -114,25 +158,27 @@ class Take:
         """Premultiplied RGBA float frame at time t (seconds)."""
         p = float(t/LOOP % 1)*self.n
         i, f = int(p) % self.n, p-int(p)
+        at = None if nod is None else self.nod(self.box(i)["mouth"], *nod)
         a = self.face(i, *mouth, blink, brow)
-        if f >= .01:
-            a = morph(a, self.face((i+1) % self.n, *mouth, blink, brow), self.pose_flow(i), f, crisp=.29)
-        return a if nod is None else self.nod(a, self.box(i)["mouth"], *nod)
+        if f < .01:
+            return a if at is None else np.clip(cv2.remap(a, *at, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0, 1)
+        return morph(a, self.face((i+1) % self.n, *mouth, blink, brow), self.pose_flow(i), f, .29, at)
 
-    def nod(self, img, box, dy, dx, deg):
+    def nod(self, box, dy, dx, deg):
         """Small speech-driven head movement: a rigid move of the head that melts into the shoulders."""
         x0, y0, x1, y1 = box
         w = x1-x0
         cx, neck = (x0+x1)/2, y1-.04*(y1-y0)
-        X, Y = grid(self.h, self.w)
+        X, Y = grid(self.h//4+1, self.w//4+1)                        # smooth, so a coarse grid is enough
+        X, Y = X*4, Y*4
         q = np.clip((neck+.16*w-Y)/(.34*w), 0, 1)
         side = np.clip(1.25-np.abs(X-cx)/(1.02*w), 0, 1)
         m = q*q*(3-2*q)*np.clip(side*3, 0, 1)
         c, s = np.cos(np.radians(deg))-1, np.sin(np.radians(deg))
         rx, ry = X-cx, Y-neck
-        mx = X-m*(rx*c-ry*s+dx*w)
-        my = Y-m*(rx*s+ry*c+dy*w)
-        return np.clip(cv2.remap(img, mx.astype(np.float32), my.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0, 1)
+        gx, gy = grid(self.h, self.w)
+        up = lambda d: cv2.remap(d.astype(np.float32), gx/4, gy/4, cv2.INTER_LINEAR)
+        return gx-up(m*(rx*c-ry*s+dx*w)), gy-up(m*(rx*s+ry*c+dy*w))
 
 
 def mouth_track(phones, dur, fps, energy=None):

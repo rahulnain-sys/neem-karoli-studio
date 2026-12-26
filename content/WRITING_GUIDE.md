@@ -2,17 +2,25 @@
 
 An episode is one YAML file in `content/episodes/NN-slug.yaml`. Two types:
 
-- `gyan`: only Baba is on screen, speaking to the viewer with lips in sync, in every shot. No narrator, no extras, no empty scenery. Keep **one location for the whole video** and change the camera angle each shot, like a filmed discourse.
-- `story`: a narrator tells a story. Baba's own words are written as `- baba: "..."` in a shot with a speaking take. Change the location almost every shot, and never use the same water scene twice.
+- `gyan`: Baba himself speaks to the viewer, lips in sync, in **every** shot. No narrator, no other people, no empty scenery.
+- `story`: a narrator tells a story. Baba's own words are written as `- baba: "..."` in a shot with a speaking take.
 
 ## Voice and honesty
 - Simple, warm, spoken Hindi. Short sentences (3-10 words). Commas create natural pauses.
 - First line is the hook: a question or a surprising moment. Last line is the takeaway.
+- Baba speaks slowly, with silence after every sentence: about 7 letters a second. The narrator speaks about 10.
 - Stories: only well-known devotee accounts (Miracle of Love, Be Here Now, Kainchi Dham tradition). Fill `source`. Never invent miracles, dates or people.
 - Gyan: build on his documented teachings (love everyone, serve everyone, feed people, remember God, tell the truth, keep no one out of your heart, Ram naam). Never present a new line as a historical quotation.
 - No medical, money, political or communal claims. Nothing that puts down any faith, caste or person.
-- 420-850 characters of spoken text gives 45-100 seconds.
+- Gyan: 330-620 letters. Story: 450-900 letters. That gives 45-110 seconds.
 - **Everything spoken must be Devanagari words**: no digits, no Latin letters (`उन्नीस सौ चौंसठ`, not `1964`).
+
+## Pictures: one line, one new picture
+- 10-17 shots, 3-8 seconds each. One or two short lines per shot.
+- **No view may appear twice in a video.** The checker refuses it. Change the place, or at least the camera angle, on every cut.
+- Match the word: समुद्र → ocean, तालाब → pond, गंगा → ghat, नदी → river, झरना → waterfall, जंगल → forest.
+- Use the story objects (`v_...`) for close-ups: a letter, a ticket, the blanket, a pot of ghee, a lamp, bells.
+- Close takes for the most important words, wide places for story action, `halo` only for the emotional peak.
 
 ## Fields
 ```yaml
@@ -23,34 +31,33 @@ raga: yaman             # bhupali (peace) | yaman (love, evening) | bhairav (daw
 source: "..."           # where the story / teaching comes from
 description: |          # post caption, ends with a question for comments
 hashtags: [A, B]
-shots:                  # 5-9 shots, 4-13 seconds each
-  - scene: ashram       # see list
-    take: close         # speaking: close close_r mid wide | silent: side stand back | leave out for no Baba (stories only)
+shots:
+  - place: van_dhara.b  # one exact view (place.letter) ...
+                        # ... or  place: van_dhara        -> director picks an unused angle of that place
+                        # ... or  find: [river, forest]   -> director picks any unused view with those tags (first word must match)
+    take: front         # how Baba is filmed; leave out for no Baba (stories only)
     cam: push           # push pull left right up down still orbit
+    seat: takht         # for sit takes: takht (wooden bed) | mat (on the ground)
     eyes: closed        # optional: meditation
-    halo: 0.8           # optional 0-1 divine glow
+    halo: 0.6           # optional 0-1 divine glow
     bell: true          # optional temple bell on the cut
-    amb: birds          # optional: river fire night birds train wind
-    fx: [dust]          # optional override: dust embers fireflies petals rays rays_right mist steam birds
-    mood: "soft, whispering, full of love"   # optional English acting note for this shot (use rarely)
-    zoom: 1.0           # optional tighter background, 1.0-1.5
-    mirror: true        # optional reverse angle of the set (automatic for the side take)
-    pause: 0.3          # optional silence after the shot
-    sprites:            # optional extras, x/y = feet position on a 1080x1920 frame, h = height in px
-      - {name: couple, x: 540, y: 1690, h: 620, depth: 0.52}
+    amb: birds          # optional; chosen from the place otherwise: river fire night birds train wind
+    look: memory        # optional colour mood: natural warm night memory
+    side: 0.35          # optional: metres right (+) or left (-) of centre, for sit and stand takes
+    dist: 2.8           # optional: metres from the camera, for sit and stand takes
+    cast:               # optional people and props (stories only), each with side and dist in metres
+      - {name: couple, side: -0.4, dist: 3.4}
+      - {name: sainik, side: 0.8, to: 0.4, time: 2}      # walks from side to `to`
     lines:
       - "..."
       - baba: "..."
 ```
 
-**Takes:** `close` face, left angle · `close_r` face, right angle · `mid` waist up with teaching finger · `wide` full body on the takhat, blessing · `side` seated three-quarter, silent · `stand` standing wrapped in the blanket · `back` seen from behind, looking into the scene
+**Takes that speak.** Face: `front` `left` `right` `low` (from below) `profile`. Half figure: `bless` (open palm) `teach` (raised finger) `namaste`. Whole figure: `sit` `sit_bless` `stand` `stand_bless`. Or let the director rotate angles for you: `talk` (a face angle) or `gesture` (a half-figure one).
+**Silent takes:** `sit_left` `sit_right` `sit_back` `stand_side` `stand_back`.
 
-**Scenes, land:** `veranda` (ashram veranda from the old photos) · `ashram` (warm room, diyas) · `gate` (stone gateway of Kainchi) · `temple` (orange hill shrine) · `himalaya` (sunrise peaks) · `banyan` (golden satsang tree) · `kitchen` (bhandara kadhai) · `village` (mud houses, well) · `hut` (village night) · `railway` · `warfront` (night battlefield)
+**Cast:** `couple` (old husband and wife) · `dada` · `dadi` · `babu` (ticket collector) · `sainik` (soldier) · `gaonwale` (three villagers) · `rasoiya` (cook) · `videshi` (Western seeker, seated) · `balak` (boy) · `bhakt` (devotees seen from behind) · `rail` (steam engine, for the railway views; `to_dist` makes it come closer)
 
-**Scenes, water** (all with moving water): `kainchi` (stream below the temple) · `river` (valley river) · `rapids` (low, rushing) · `waterfall` · `pond` (lotuses, temple reflection) · `ocean` (sunrise beach, waves) · `ghat` (Ganga at dusk, boats) · `diyas` (lamps on night water). Match the word: समुद्र → `ocean`, तालाब → `pond`, गंगा → `ghat`, नदी → `kainchi`, `river` or `rapids`, झरना → `waterfall`.
+**Places:** run `./run.sh places` for the full list with tags and how often each was used. The catalogue picture is `library/catalogue.jpg`.
 
-In `kainchi`, `river`, `rapids` and `waterfall` the foreground is water, so use only `close`, `close_r` or no people.
-
-**Sprites** (typical `h`): `ticket` 930 · `soldier` 930 · `cook` 900 (x 215 in the kitchen) · `couple` 620 · `villagers` 700 · `foreigner` 700 · `devotees` 480 (backs, y 1990 depth 0.85 with a `wide` take) · `train` 330 (y 1262 depth 0.28; add `to:` to make it move, `ease: false` for constant speed)
-
-**Rhythm:** 6-13 shots. Use close takes for the most important words, a scene without Baba for story action, `halo` only for the emotional peak.
+Whole-figure takes and cast need level ground. The director avoids views of open water or rocks for them.

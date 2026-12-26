@@ -8,63 +8,72 @@ description: |
   वही आगे चलकर राम दास कहलाए।
 hashtags: [RamDass, BeHereNow, BabaKiKatha]
 shots:
-  - scene: ocean
+  - place: samudra_unchai.c
     cam: right
-    amb: river
     lines:
       - "सात समुंदर पार से, अमेरिका का एक बड़ा प्रोफ़ेसर, सच की खोज में, भारत आया था।"
-  - scene: ghat
+  - place: taaron_raat
     cam: push
-    amb: night
-    sprites:
-      - {name: foreigner, x: 540, y: 1760, h: 620, depth: 0.6}
+    cast: [{name: videshi, side: 0, dist: 2.7}]
     lines:
       - "एक रात, तारों के नीचे, उसे अपनी माँ बहुत याद आई।"
-  - scene: diyas
-    cam: up
+  - place: v_diya.a
+    cam: push
     amb: night
     lines:
       - "माँ कुछ ही महीने पहले, चल बसी थीं। उसने यह बात, किसी को नहीं बताई।"
-  - scene: gate
-    cam: push
-    amb: birds
-    sprites:
-      - {name: foreigner, x: 540, y: 1720, h: 720, depth: 0.52}
+  - place: dwar.c
+    cam: up
     lines:
-      - "अगले दिन, वह पहली बार बाबा से मिला। मन में शक था। यह साधु, भला क्या जानता होगा?"
-  - scene: banyan
-    take: wide
+      - "अगले दिन, वह पहली बार बाबा से मिला। मन में शक था।"
+  - place: dham.b
     cam: push
-    amb: birds
+    cast: [{name: videshi, side: -0.1, dist: 2.8}]
+    lines:
+      - "यह साधु, भला क्या जानता होगा?"
+  - place: baramda.a
+    take: sit
+    cam: push
     bell: true
     lines:
       - "बाबा ने उसे पास बुलाया, और धीरे से कहा।"
-  - scene: banyan
-    take: close
+  - place: baramda.c
+    take: front
     cam: push
-    amb: birds
     lines:
-      - baba: "कल रात, तू तारों के नीचे था। तू अपनी माँ को, याद कर रहा था।"
-  - scene: banyan
+      - baba: "कल रात, तू तारों के नीचे था।"
+  - place: akash_ganga.b
+    take: left
     cam: push
-    zoom: 1.2
-    sprites:
-      - {name: foreigner, x: 540, y: 1720, h: 860, depth: 0.55}
+    lines:
+      - baba: "तू अपनी माँ को, याद कर रहा था।"
+  - place: baramda.d
+    cam: push
+    cast: [{name: videshi, side: 0, dist: 2.3}]
     lines:
       - "वह सन्न रह गया।"
+  - place: v_mala.a
+    cam: right
+    lines:
       - "फिर बाबा ने वह बीमारी भी बता दी, जिससे उसकी माँ गई थीं।"
-  - scene: banyan
-    take: side
+  - place: baramda.b
+    take: sit_right
     cam: push
-    halo: 0.5
-    sprites:
-      - {name: foreigner, x: 165, y: 1770, h: 560, depth: 0.55, flip: true}
+    side: -0.35
+    cast: [{name: videshi, side: 0.85, dist: 3.0, flip: true}]
     lines:
       - "उस पल, उसके भीतर कुछ टूट गया। वह फूट फूटकर रोया।"
+  - place: jheel_suryoday
+    cam: push
+    lines:
       - "उसे लगा, जैसे वह बरसों बाद, अपने घर पहुँच गया हो।"
-  - scene: veranda
-    take: wide
+  - place: dham.a
+    take: sit_bless
     cam: push
     halo: 0.6
     lines:
-      - "बाबा ने उसे नाम दिया, राम दास। और उसने, बाबा का प्रेम, सारी दुनिया तक पहुँचा दिया।"
+      - "बाबा ने उसे नाम दिया, राम दास।"
+  - place: parvat_shrinkhala.b
+    cam: up
+    lines:
+      - "और उसने, बाबा का प्रेम, सारी दुनिया तक पहुँचा दिया।"

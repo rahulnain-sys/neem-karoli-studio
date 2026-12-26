@@ -8,65 +8,58 @@ description: |
   आप कैंची धाम गए हैं, या जाना चाहते हैं? कमेंट में बताइए 🙏
 hashtags: [KainchiDhamMela, Nainital, Uttarakhand]
 shots:
-  - scene: himalaya
-    take: back
+  - place: parvat_shrinkhala.a
+    take: stand_back
     cam: up
-    amb: wind
     lines:
       - "उत्तराखंड के पहाड़ों में, एक ऐसी जगह है, जहाँ पहुँचते ही, मन शांत हो जाता है।"
-  - scene: kainchi
+  - place: jhoola_pul.b
     cam: push
     amb: river
     lines:
       - "नैनीताल के पास, जहाँ सड़क कैंची की तरह मुड़ती है, वहीं एक छोटी सी नदी बहती है।"
-  - scene: kainchi
-    take: close
+  - place: pathreeli_nadi.c
+    take: right
     cam: push
     amb: river
     bell: true
     lines:
       - "बाबा यहाँ आए, और ठहर गए।"
-  - scene: waterfall
+  - place: gufa_dwar.a
     cam: up
-    amb: river
     lines:
       - "भक्त बताते हैं, कि यहाँ पहले भी साधु, तप और यज्ञ किया करते थे।"
-  - scene: gate
+  - place: dwar.b
     cam: push
-    amb: birds
-    sprites:
-      - {name: villagers, x: 540, y: 1700, h: 700, depth: 0.52}
+    cast: [{name: gaonwale, side: 0.3, dist: 4.4}]
     lines:
       - "भक्त जुटते गए, और जंगल के बीच, मंदिर खड़ा हो गया।"
-  - scene: temple
+  - place: dham.c
     cam: up
-    amb: birds
     bell: true
     lines:
       - "पंद्रह जून, उन्नीस सौ चौंसठ को, यहाँ हनुमान जी की स्थापना हुई।"
-  - scene: kitchen
+  - place: dham.a
     cam: push
-    amb: fire
-    sprites:
-      - {name: cook, x: 215, y: 1670, h: 900, depth: 0.5}
+    cast: [{name: bhakt, side: 0, dist: 4.8}]
     lines:
       - "तब से हर साल, पंद्रह जून को, यहाँ विशाल मेला लगता है।"
+  - place: v_prasad.b
+    cam: right
+    lines:
       - "लाखों भक्त आते हैं, और मालपुए का प्रसाद पाते हैं।"
-  - scene: temple
-    take: wide
-    cam: push
-    halo: 0.5
-    amb: birds
+  - place: v_ghanti.a
+    cam: left
+    bell: true
     lines:
       - "और यहाँ आज भी, बाबा की वही सीख गूँजती है।"
-  - scene: temple
-    take: close_r
+  - place: dham.d
+    take: front
     cam: push
-    amb: birds
+    halo: 0.4
     lines:
       - baba: "सबसे प्रेम करो। सबकी सेवा करो। भगवान को याद रखो।"
-  - scene: pond
+  - place: kamal_talab.a
     cam: push
-    amb: birds
     lines:
       - "कैंची धाम केवल एक मंदिर नहीं। यह वह जगह है, जहाँ विश्वास, घर लौट आता है।"

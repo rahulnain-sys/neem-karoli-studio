@@ -8,51 +8,73 @@ description: |
   इन चारों में से आज आप कौन सी अपनाएँगे? कमेंट में लिखें 🙏
 hashtags: [SpiritualGyan, LoveEveryone, ServeEveryone, Motivation]
 shots:
-  - scene: veranda
-    take: close
+  - place: baramda.a
+    take: front
     cam: push
-    amb: birds
     lines:
       - "बेटा, इतना परेशान क्यों है?"
-      - "भगवान को पाना कठिन नहीं है। बस, चार बातें याद रख।"
-  - scene: veranda
-    take: mid
+  - place: baramda.c
+    take: sit
     cam: push
-    amb: birds
+    lines:
+      - "भगवान को पाना कठिन नहीं है। बस, चार बातें याद रख।"
+  - place: kuti.a
+    take: bless
+    cam: push
     bell: true
     lines:
       - "पहली बात। सबसे प्रेम करो।"
-      - "जो तुम्हें दुख दे, उससे भी। क्योंकि उसके भीतर भी, वही राम बैठे हैं।"
-  - scene: veranda
-    take: close_r
+  - place: kuti.b
+    take: left
     cam: push
-    amb: birds
+    lines:
+      - "जो तुम्हें दुख दे, उससे भी। क्योंकि उसके भीतर भी, वही राम बैठे हैं।"
+  - place: dham.b
+    take: teach
+    cam: push
     bell: true
     lines:
       - "दूसरी बात। सबकी सेवा करो।"
-      - "भूखे को रोटी खिलाना, सबसे बड़ी पूजा है।"
-  - scene: veranda
-    take: wide
+  - place: dham.d
+    take: right
     cam: push
-    amb: birds
+    lines:
+      - "भूखे को रोटी खिलाना, सबसे बड़ी पूजा है।"
+  - place: vat_chhaya.b
+    take: low
+    cam: push
     bell: true
     lines:
       - "तीसरी बात। भगवान को याद रखो।"
+  - place: vat_chhaya.a
+    take: front
+    cam: left
+    lines:
       - "काम हाथ से करो, पर मन में, राम नाम चलता रहे।"
-  - scene: veranda
-    take: mid
-    cam: orbit
-    amb: birds
+  - place: van_dhara.a
+    take: teach
+    cam: push
     bell: true
     lines:
       - "और चौथी बात। सदा सत्य बोलो।"
+  - place: hari_ghati.a
+    take: left
+    cam: push
+    lines:
       - "झूठ का बोझ उठाकर, कोई ऊपर नहीं चढ़ सकता।"
-  - scene: veranda
-    take: close
-    cam: pull
-    halo: 0.6
-    amb: birds
+  - place: parvat_maidan
+    take: sit_bless
+    cam: push
     lines:
       - "बस इतना कर ले बेटा।"
+  - place: jheel_suryoday.b
+    take: front
+    cam: pull
+    halo: 0.6
+    lines:
       - "फिर तुझे भगवान को ढूँढना नहीं पड़ेगा। भगवान, खुद तुझे ढूँढ लेंगे।"
+  - place: samudra_suryoday.b
+    take: namaste
+    cam: pull
+    lines:
       - "राम, राम।"

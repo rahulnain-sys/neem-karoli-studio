@@ -1,8 +1,8 @@
 """python -m unittest discover tests   (no models or rendering needed)"""
-import glob, os, sys, unittest
+import glob, os, sys, tempfile, unittest
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from studio import actor, hindi, music, pipeline, text, voice
+from studio import actor, compose, director, hindi, library, music, pipeline, text, voice
 
 
 class Hindi(unittest.TestCase):
@@ -49,23 +49,80 @@ class Scripts(unittest.TestCase):
 
     def test_bad_script_is_reported(self):
         bad = dict(title="x", type="gyan", hook="x", description="x",
-                   shots=[dict(scene="moon", take="side", lines=["सन 1964 में"])])
+                   shots=[dict(place="moon", take="sit_back", lines=["सन 1964 में"])])
         msg = " ".join(pipeline.validate(bad))
         for k in ("moon", "Devanagari", "on screen"):
             self.assertIn(k, msg)
 
     def test_gyan_shows_only_baba(self):
+        who = next(iter(compose.cast_info()))
         bad = dict(title="x", type="gyan", hook="x", description="x",
-                   shots=[dict(scene="veranda", lines=["राम"]), dict(scene="veranda", take="mid", sprites=[dict(name="cook", h=9)], lines=["राम"]),
-                          dict(scene="river", take="wide", lines=["राम"])])
+                   shots=[dict(place="van_dhara.a", lines=["राम"]), dict(place="van_dhara.b", take="front", cast=[dict(name=who)], lines=["राम"]),
+                          dict(place="van_dhara.b", take="left", lines=["राम"])])
         msg = " ".join(pipeline.validate(bad))
-        for k in ("shot 1: Baba must be on screen", "shot 2: a gyan video shows only Baba", "shot 3: river has water in front"):
+        for k in ("shot 1: Baba must be on screen", "shot 2: a gyan video shows Baba, and only Baba", "van_dhara.b is used twice"):
             self.assertIn(k, msg)
 
     def test_caption_groups_cover_every_word_once(self):
         w = [(x, 0, 0) for x in "एक बार की बात है, बाबा नीम करौली महाराज बैठे थे।".split()]
         g = pipeline.groups(w)
         self.assertEqual([i for q in g for i in q], list(range(len(w))))
+
+
+class Director(unittest.TestCase):
+    def setUp(self):
+        self.real, director.LEDGER = director.LEDGER, os.path.join(tempfile.mkdtemp(), "usage.json")
+
+    def tearDown(self):
+        director.LEDGER = self.real
+
+    def ep(self, i, n=9, **k):
+        return dict(id=f"t{i}", type="story", shots=[dict(find=["forest"], lines=["राम"], **k) for _ in range(n)])
+
+    def test_no_view_repeats_inside_a_video(self):
+        v = director.cast(self.ep(1, 14))
+        self.assertEqual(len(v), len(set(v)))
+
+    def test_next_video_uses_fresh_views(self):
+        a = director.cast(self.ep(1))
+        director.remember("t1", a)
+        b = director.cast(self.ep(2))
+        self.assertFalse(set(a) & set(b))
+
+    def test_rerender_keeps_its_pictures(self):
+        a = director.cast(self.ep(1))
+        director.remember("t1", a)
+        director.remember("t2", director.cast(self.ep(2)))
+        self.assertEqual(a, director.cast(self.ep(1)))
+
+    def test_whole_library_of_scripts_has_unique_views(self):
+        for p in glob.glob(os.path.join(pipeline.ROOT, "content", "episodes", "*.yaml")):
+            v = director.cast(pipeline.load(p), fixed=[])
+            self.assertEqual(len(v), len(set(v)), p)
+
+    def test_camera_angle_changes_every_shot(self):
+        t = director.takes(self.ep(3, 12, take="talk"))
+        self.assertTrue(all(a != b for a, b in zip(t, t[1:])))
+
+
+class Light(unittest.TestCase):
+    def test_tone_curve_round_trip(self):
+        x = np.arange(12, 246, dtype=np.uint8)
+        y = library.to_display(library.to_light(x))
+        self.assertLess(np.abs(y-x/255).max(), .012)
+
+    def test_people_never_stand_in_water(self):
+        self.assertFalse(director.stands("jheel_din.a"))
+        self.assertTrue(director.stands("upvan.b"))
+
+    def test_sun_side_gets_more_light(self):
+        for r in library.places():
+            for v in library.places()[r]["views"]:
+                q = library.info(f"{r}.{v}")
+                if "lights" not in q and q["light"]["sun"] > .9 and 30 < abs(q["light"]["sun_az"]) < 150 and not {"night", "mist", "cloudy"} & set(q["tags"]):
+                    L = library.light_for(f"{r}.{v}").mean(1)
+                    right = L[1]+L[4]-L[0]-L[3]
+                    self.assertEqual(right > 0, q["light"]["sun_az"] > 0, f"{r}.{v}")
 
 
 class Look(unittest.TestCase):

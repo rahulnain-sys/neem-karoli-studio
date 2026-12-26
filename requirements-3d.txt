@@ -1,2 +1,5 @@
 bpy>=5.1,<5.2
 scikit-image>=0.22
+OpenEXR>=3.3
+transformers>=4.45
+torch>=2.4

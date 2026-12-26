@@ -8,7 +8,7 @@ disclosure: "🎬 यह वीडियो AI एनिमेशन और AI �
 hashtags: [NeemKaroliBaba, नीमकरौलीबाबा, KainchiDham, JaiShriRam, Hanumanji, Bhakti, HindiReels]
 voice:
   engine: natural       # natural (human-like, 5 GB model) | light (small, robotic)
-  baba: baba_c          # baba_a | baba_b | baba_c      (samples in assets/voices)
+  baba: baba_sant       # baba_sant (deep, slow, calm) | baba_dada | baba_a | baba_b | baba_c   (samples in assets/voices)
   narrator: narrator_a  # narrator_a | narrator_b (woman) | narrator_c
 videos_per_run: 3
 music_volume: 1.0

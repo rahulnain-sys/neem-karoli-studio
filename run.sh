@@ -13,9 +13,15 @@ if [ ! -f .venv/.ready ] || [ requirements.txt -nt .venv/.ready ]; then
   .venv/bin/python -m pip install -q --disable-pip-version-check -r requirements.txt
   touch .venv/.ready
 fi
-if [ "${1:-}" = "build-assets" ]; then          # only needed if you change the 3D character or sets
+if [ "${1:-}" = "setup-3d" ] || [ "${1:-}" = "build-assets" ]; then     # only needed to change the 3D character or places
   .venv/bin/python -m pip install -q --disable-pip-version-check -r requirements-3d.txt
-  for t in close close_r mid wide side stand back; do .venv/bin/python blender/render_character.py "$t"; done
-  exec .venv/bin/python blender/render_scenes.py all
+  .venv/bin/python blender/fetch_sources.py
+  [ "$1" = "setup-3d" ] && exit 0
+  .venv/bin/python library/panos.py build          # each step skips what already exists
+  .venv/bin/python blender/sets.py
+  .venv/bin/python blender/people.py
+  .venv/bin/python blender/props.py
+  .venv/bin/python blender/takes.py
+  exec .venv/bin/python library/catalogue.py
 fi
 exec .venv/bin/python -m studio "$@"

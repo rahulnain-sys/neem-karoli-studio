@@ -8,41 +8,56 @@ description: |
   इस हफ़्ते आप किसे भोजन कराएँगे? कमेंट में लिखें 🙏
 hashtags: [Seva, Annadaan, SpiritualGyan, Bhandara]
 shots:
-  - scene: temple
-    take: close
+  - place: dham.d
+    take: front
     cam: push
-    amb: birds
     lines:
       - "तू रोज़ मंदिर जाता है। फूल चढ़ाता है, दीया जलाता है। बहुत अच्छी बात है।"
-      - "पर एक बात पूछूँ?"
-  - scene: temple
-    take: mid
+  - place: dham.b
+    take: left
     cam: push
-    amb: birds
+    lines:
+      - "पर एक बात पूछूँ?"
+  - place: dwar.a
+    take: teach
+    cam: push
     bell: true
     lines:
       - "मंदिर के बाहर जो भूखा बैठा था, उसे देखा तूने?"
-      - "भगवान, वहीं बैठे थे।"
-  - scene: temple
-    take: close_r
+  - place: dwar.b
+    take: right
     cam: push
-    amb: birds
+    lines:
+      - "भगवान, वहीं बैठे थे।"
+  - place: rasoi.a
+    take: front
+    cam: push
     lines:
       - "जब किसी भूखे के पेट में रोटी जाती है, तो सबसे पहले, हनुमान जी मुस्कुराते हैं।"
-  - scene: temple
-    take: wide
+  - place: gaon.a
+    take: sit
     cam: push
-    amb: birds
     lines:
       - "सेवा करते समय, यह मत पूछ, कि वह कौन है, किस जाति का है।"
+  - place: gaon.c
+    take: bless
+    cam: push
+    lines:
       - "भूख की कोई जाति नहीं होती। और प्रेम की भी नहीं।"
-  - scene: temple
-    take: close
-    cam: pull
-    halo: 0.7
-    amb: birds
+  - place: baramda.c
+    take: left
+    cam: push
     bell: true
     lines:
       - "आज बस एक काम कर। किसी एक को, अपने हाथ से खिला दे।"
+  - place: kamal_talab.a
+    take: low
+    cam: pull
+    halo: 0.6
+    lines:
       - "फिर देखना, तेरी प्रार्थना, कहने से पहले सुन ली जाएगी।"
+  - place: dham.a
+    take: namaste
+    cam: pull
+    lines:
       - "राम, राम।"

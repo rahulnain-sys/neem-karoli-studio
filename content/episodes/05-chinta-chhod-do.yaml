@@ -8,49 +8,68 @@ description: |
   कमेंट में एक बार "राम" लिखिए 🙏
 hashtags: [RamNaam, SpiritualGyan, Motivation, AntarmanKiShanti]
 shots:
-  - scene: ocean
-    take: close
+  - place: jheel_raat.a
+    take: front
     cam: push
-    amb: river
     lines:
       - "रात को नींद नहीं आती ना?"
-      - "कल क्या होगा, यही सोचता रहता है।"
-  - scene: ocean
-    take: mid
+  - place: jheel_raat.b
+    take: left
     cam: push
-    amb: river
+    lines:
+      - "कल क्या होगा, यही सोचता रहता है।"
+  - place: samudra_unchai.a
+    take: teach
+    cam: push
     lines:
       - "एक बात बता। आज तक जितनी चिंता की, उससे क्या बदला?"
-      - "जो होना था, वही हुआ। तू बस थक गया।"
-  - scene: ocean
-    take: close_r
+  - place: samudra_unchai.b
+    take: right
     cam: push
-    amb: river
+    lines:
+      - "जो होना था, वही हुआ। तू बस थक गया।"
+  - place: samudra_chattan.a
+    take: profile
+    cam: push
     bell: true
     lines:
       - "इन लहरों को देख। हर लहर आती है, और चली जाती है।"
-      - "चिंता भी एक लहर है। तू सागर है, तू वहीं रहता है।"
-  - scene: ocean
-    take: wide
+  - place: samudra_dhundh.a
+    take: front
     cam: push
-    amb: river
+    lines:
+      - "चिंता भी एक लहर है। तू सागर है, तू वहीं रहता है।"
+  - place: samudra_khadi.a
+    take: bless
+    cam: push
     lines:
       - "तू अपना काम कर, और फल राम पर छोड़ दे।"
-      - "राम नाम करने से, सब पूरा हो जाता है।"
-  - scene: ocean
-    take: mid
+  - place: samudra_khadi.c
+    take: sit
     cam: push
-    amb: river
+    lines:
+      - "राम नाम करने से, सब पूरा हो जाता है।"
+  - place: samudra_suryoday.c
+    take: low
+    cam: push
     bell: true
     eyes: closed
     lines:
       - "अभी, आँखें बंद कर। गहरी साँस ले।"
+  - place: samudra_dhundh.c
+    take: right
+    cam: push
+    eyes: closed
+    lines:
       - "और मन में बोल। राम। राम। राम।"
-  - scene: ocean
-    take: close
+  - place: samudra_suryoday.a
+    take: left
     cam: pull
-    halo: 0.7
-    amb: river
+    halo: 0.6
     lines:
       - "देखा? मन हल्का हो गया।"
+  - place: jheel_suryoday.d
+    take: namaste
+    cam: pull
+    lines:
       - "जब भी डर लगे, यही करना। मैं यहीं हूँ बेटा।"

@@ -51,6 +51,25 @@ def ray_mask(cx, cy):
     return np.arctan2(y-cy, x-cx), np.sqrt((x-cx)**2+(y-cy)**2)/H
 
 
+def petal(img, x, y, s, ang, tilt, col, blur, alpha):
+    """A curled marigold petal with light across it."""
+    n = int(s*2.6+blur*3)+2
+    x0, y0 = int(x)-n, int(y)-n
+    a, b, c, d = max(0, x0), max(0, y0), min(W, x0+2*n+1), min(H, y0+2*n+1)
+    if a >= c or b >= d:
+        return
+    Y, X = np.mgrid[b:d, a:c].astype(np.float32)
+    X, Y = X-x, Y-y
+    u, v = X*np.cos(ang)+Y*np.sin(ang), -X*np.sin(ang)+Y*np.cos(ang)
+    w = max(.22, abs(tilt))*.62
+    r = np.hypot(u/s, v/(s*w)-.18*(u/s)**2)
+    m = np.clip((1.0-r)*s*w/max(1, blur)+.5, 0, 1)
+    if blur > 1.2:
+        m = cv2.GaussianBlur(m, (0, 0), blur)
+    sh = np.clip(.80+.30*u/s+.25*v/(s*w), .45, 1.25)
+    img[b:d, a:c] += (np.array(col, np.float32)*sh[..., None]-img[b:d, a:c])*(m*alpha)[..., None]
+
+
 def apply(img, kinds, t, scene):
     """img: float32 BGR 0..1, modified and returned."""
     for k in kinds:
@@ -61,16 +80,14 @@ def apply(img, kinds, t, scene):
         elif k == "fireflies":
             particles(img, t, 26, 3, (12, -14), (3, 6.5), (.12, .62, .70), 60, (4, 8), (0, 700, W, 1750), 3)
         elif k == "petals":
-            r = np.random.default_rng(5).random((22, 6))
-            for p in r:
-                L = 6+p[0]*4
+            for p in np.random.default_rng(5).random((20, 7)):
+                near = p[6]**2.2                                   # a few drift close to the lens, large and soft
+                L = 8.5+p[0]*5-3.5*near
                 q = ((t+p[1]*L)/L) % 1
-                x = p[2]*W+60*np.sin(t*1.1+p[3]*6)+90*q
-                y = -60+q*(H+120)
-                a, s = t*(1+p[4]*2)+p[3]*6, 10+p[5]*13
-                sq = abs(np.sin(t*(1.6+p[4])+p[3]*5))*.75+.25
-                c = (.03, .40, .98) if p[4] > .45 else (.05, .16, .80)
-                cv2.ellipse(img, ((float(x), float(y)), (float(s*1.7), float(s*sq)), float(np.degrees(a))), c, -1, cv2.LINE_AA)
+                x = p[2]*W+(50+60*near)*np.sin(t*1.1+p[3]*6)+(60+120*near)*q
+                y = -90+q*(H+180)
+                a, s = t*(.9+p[4]*1.8)+p[3]*6, 5.5+p[5]*4.5+15*near
+                petal(img, x, y, s, a, np.sin(t*(1.5+p[4])+p[3]*5), (.03, .36+.18*p[5], .93) if p[4] > .42 else (.05, .17, .80), .8+3.4*near, .92-.25*near)
         elif k in ("rays", "rays_right"):
             cx, cy = (-120, -260) if k == "rays" else (W+120, -260)
             a, d = ray_mask(cx, cy)

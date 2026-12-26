@@ -1,0 +1,170 @@
+"""Baba, complete: head, hands and feet, clothes, on his seat. Pose him, turn his head, let him speak, light him."""
+import numpy as np
+import hero, human as H, poses, outfit
+from hero import ss
+
+
+def _attr(ob, name, a, kind="FLOAT"):
+    d = ob.data.attributes.new(name, kind, "POINT")
+    d.data.foreach_set("vector" if kind == "FLOAT_VECTOR" else "value", np.asarray(a, np.float32).ravel())
+
+
+def _smooth(ob, levels=1, thick=0.0, offset=0.0):
+    m = ob.modifiers.new("s", "SUBSURF")
+    m.levels = m.render_levels = levels
+    if thick:
+        t = ob.modifiers.new("t", "SOLIDIFY")
+        t.thickness, t.offset, t.use_even_offset = thick, offset, False
+    return ob
+
+
+def body_skin(lo, ids, q, x, level=2, skin=hero.SKIN):
+    """Everything below the neck: hands get creases, paler palms and nails."""
+    v, F, _ = hero.subdivide(x[ids], q, level)
+    rest = hero.subdivide(lo[ids], q, level)[0]
+    n = hero.normals(rest, F)
+    order, _, W = H.rig()
+    b = np.array(order)[np.asarray(W.argmax(1)).ravel()][ids]
+    P = H.bone_points(lo)
+    up = lambda a: hero.subdivide(np.c_[a, a, a], q, level)[0][:, 0]
+    hand = up(np.array([w.startswith(("wrist", "finger", "metacarpal")) for w in b], float))
+    foot = up(np.array([w.startswith(("foot", "toe")) for w in b], float))
+    palm = np.zeros(len(rest))
+    for sd, k in (("R", 1), ("L", -1)):
+        wr, i1, l1 = P["wrist."+sd][0], P["finger2-1."+sd][0], P["finger5-1."+sd][0]
+        m = np.cross(i1-wr, l1-wr)*k
+        side = rest[:, 0]*(-1 if sd == "R" else 1) > 0
+        palm = np.maximum(palm, side*ss(-.05, .45, n @ (m/np.linalg.norm(m))))
+    nails = sum(np.clip(up(H.mask(m)[ids]), 0, 1) for m in ("fingernails", "toenails"))
+    m1, m2, m3 = hero.value_noise(rest*2.6, 1), hero.value_noise(rest*8, 2), hero.value_noise(rest*26, 3, 3)
+    col = np.tile(skin*[.90, .88, .86], (len(v), 1))*(1+.26*(m1-.5)+.24*(m2-.5)+.18*(m3-.5))[:, None]
+    mix = lambda w, c: col*(1-np.clip(w, 0, 1)[:, None])+np.asarray(c)*np.clip(w, 0, 1)[:, None]
+    col = mix(.62*hand*palm, skin*[1.22, 1.16, 1.12])
+    col = mix(.45*foot*ss(.2, .8, -n[:, 2]), skin*[1.12, 1.02, .95])
+    knuckle = np.zeros(len(rest))
+    for k, (a, _) in P.items():
+        if k.startswith("finger") and not k.startswith("finger1"):
+            d = np.linalg.norm(rest-a, axis=1)
+            knuckle = np.maximum(knuckle, np.exp(-(d/.10)**2)*(1-palm))
+    col = mix(.40*knuckle, skin*[.62, .50, .45])
+    col = mix(.85*ss(.35, .8, nails), np.array([.56, .33, .25]))
+    rough = .58-.16*ss(.4, .8, nails)+.10*(m3-.5)
+    disp = .010*knuckle*np.sin(95*(rest @ np.array([.5, .3, .8])))*(1-palm)
+    return v+hero.normals(v, F)*disp[:, None], F, rest, np.clip(col, .002, 1), rough
+
+
+class Figure:
+    def __init__(self, pose="seated", style="shoulder", density=1.0, fuzz=0, clothes=True):
+        import bpy
+        from mesh import make_mesh, set_vcol
+        self.pose = pose
+        self.head = hero.Hero(density)
+        lo = hero.low_shape()
+        self.P = H.bone_points(lo)
+        turns = poses.make(pose, self.P)
+        x, self.M = H.pose(lo, turns)
+        self.lo, self.x = lo, x
+        _, F, _, _, _, FG = H.base()
+        f = FG["body"]
+        c = lo[F[f]].mean(1)
+        f = f[~((c[:, 2] > 6.02) & (np.abs(c[:, 0]) < 1.15))]
+        if clothes:                                              # hands that rest under the blanket are not built at all
+            order, _, W = H.rig()
+            b = np.array(order)[np.asarray(W.argmax(1)).ravel()]
+            covered = "RL" if style == "shoulder" else "L" if pose.endswith(("bless", "teach")) else ""
+            gone = np.array([n[-1:] in covered and n[-2:-1] == "." and n.startswith(("lowerarm", "wrist", "finger", "metacarpal")) for n in b])
+            f = f[~gone[F[f]].any(1)]
+        ids, inv = np.unique(F[f], return_inverse=True)
+        v, bf, rest, col, rough = body_skin(lo, ids, inv.reshape(-1, 4), x)
+        self.body = make_mesh("body", v, bf, self.head.ob.data.materials[0])
+        set_vcol(self.body, col)
+        _attr(self.body, "Rough", rough)
+        _attr(self.body, "rest", rest, "FLOAT_VECTOR")
+        if not clothes:
+            return
+        o = self.o = outfit.dress(pose, style)
+        self.floor = float(o["floor"])
+        cotton = outfit.cotton_material()
+        kf = o["kurta_f"]
+        if style == "open":                                      # the left cuff stays inside the blanket
+            from scipy.spatial import cKDTree
+            order, _, W = H.rig()
+            near = np.array(order)[np.asarray(W.argmax(1)).ravel()][cKDTree(x[:13380]).query(o["kurta"])[1]]
+            gone = np.array([n in ("lowerarm02.L", "wrist.L") or (n.endswith(".L") and n.startswith(("finger", "metacarpal"))) for n in near])
+            kf = kf[~gone[kf].any(1)]
+        self.kurta = _smooth(make_mesh("kurta", o["kurta"], kf, cotton), 2, .022, 1)
+        make_mesh("neckband", *outfit.hem(np.asarray(o["kurta"], float), o["kurta_f"]), cotton)
+        self.dhoti = _smooth(make_mesh("dhoti", o["dhoti"], o["dhoti_f"], cotton), 1, .018, 0)
+        w, h = o["size"]
+        self.blanket = make_mesh("blanket", o["blanket"], o["blanket_f"], outfit.wool_material(w, h))
+        l = self.blanket.data.uv_layers.new(name="UV")
+        li = np.empty(len(self.blanket.data.loops), np.int32)
+        self.blanket.data.loops.foreach_get("vertex_index", li)
+        uv = o["blanket_uv"][li]
+        l.data.foreach_set("uv", np.c_[uv[:, 0]/w+.5, 1-uv[:, 1]/h].astype(np.float32).ravel())
+        _smooth(self.blanket, 1, .045, 0)
+        self.fringe(hero.hair_material("yarn"))
+        if fuzz:
+            self.wool(fuzz)
+        self.cloth0 = {k: np.asarray(o[k], float) for k in ("kurta", "blanket")}
+
+    def fringe(self, m, gap=.085, length=.46):
+        """Twisted tassels along both short ends of the blanket."""
+        o = self.o
+        X, UV = np.asarray(o["blanket"], float), np.asarray(o["blanket_uv"], float)
+        rng = np.random.default_rng(4)
+        P, C = [], []
+        a, _ = outfit.tartan(*o["size"], px=1)
+        for s_ in (-1, 1):
+            e = np.where(np.abs(UV[:, 0]-s_*o["size"][0]/2) < 1e-3)[0]
+            e = e[np.argsort(UV[e, 1])]
+            i = np.where(np.abs(np.abs(UV[:, 0])-np.sort(np.unique(np.abs(UV[:, 0])))[-2]) < 1e-3)[0]
+            i = i[np.sign(UV[i, 0]) == s_]
+            i = i[np.argsort(UV[i, 1])]
+            t = np.arange(gap/2, o["size"][1], gap)
+            root = np.stack([np.interp(t, UV[e, 1], X[e, k]) for k in range(3)], 1)
+            inner = np.stack([np.interp(t, UV[i, 1], X[i, k]) for k in range(3)], 1)
+            d = root-inner
+            d /= np.linalg.norm(d, axis=1, keepdims=True)+1e-9
+            for r_, u, tt in zip(root, d, t):
+                c = a[min(int(tt/.0108), a.shape[0]-1), 0 if s_ < 0 else -1]
+                for _ in range(7):
+                    j = rng.normal(size=3)*.10
+                    q = np.linspace(0, 1, 7)[:, None]
+                    p = r_+(u+j)*q*length*rng.uniform(.8, 1.05)
+                    p[:, 2] -= (q[:, 0]**1.6)*length*.55
+                    p[:, 2] = np.maximum(p[:, 2], self.floor+.03+.02*rng.random())
+                    P.append(p+rng.normal(size=3)*.012)
+                    C.append(c*rng.uniform(.8, 1.35))
+        self.tassels = hero.curves_object("fringe", np.array(P), np.clip(np.array(C), .004, 1), .0085, m)
+
+    def wool(self, count=60000):
+        """Loose fibres standing off the blanket: the soft halo of real wool."""
+        o = self.o
+        X, F, UV = np.asarray(o["blanket"], float), o["blanket_f"], np.asarray(o["blanket_uv"], float)
+        rng = np.random.default_rng(9)
+        n = hero.normals(X, F)
+        v2, f2, _ = hero.subdivide(X, F, 1)
+        uv2 = hero.subdivide(np.c_[UV, UV[:, :1]], F, 1)[0][:, :2]
+        n = hero.normals(v2, f2)
+        q = hero.Strands(v2, f2, n, np.ones(len(v2)), count, rng)
+        flip = rng.random(count) < .5
+        q.nrm[flip] *= -1
+        flow = rng.normal(size=(count, 3))
+        q.root = q.root+q.nrm*.022
+        L = rng.gamma(2.0, .018, count)+.015
+        q.grow(flow, .62, L, rng, 5, .5, .35)
+        a, _ = outfit.tartan(*o["size"], px=1)
+        w, h = o["size"]
+        uv = q.at(uv2)
+        c = a[np.clip(((uv[:, 1])/h*a.shape[0]).astype(int), 0, a.shape[0]-1), np.clip(((uv[:, 0]/w+.5)*a.shape[1]).astype(int), 0, a.shape[1]-1)]
+        self.fibres = hero.curves_object("fibres", q.root[:, None]+q.off, np.clip(c*1.05+.006, .004, 1), .0009, hero.hair_material("fibre"))
+
+    def breathe(self, a):
+        """a in -1..1: chest and shoulders rise a little."""
+        for k, ob in (("kurta", self.kurta), ("blanket", self.blanket)):
+            X = self.cloth0[k]
+            w = ss(1.0, 4.6, X[:, 2])*ss(7.2, 6.2, X[:, 2])
+            Y = X+np.c_[X[:, 0]*.006, -.020*np.ones(len(X)), .016*np.ones(len(X))]*(a*w)[:, None]
+            ob.data.vertices.foreach_set("co", Y.astype(np.float32).ravel())
+            ob.data.update()

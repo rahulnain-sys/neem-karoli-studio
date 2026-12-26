@@ -9,74 +9,76 @@ description: |
   अपने घर के किसी भूखे को आज भोजन ज़रूर कराइए 🙏
 hashtags: [Bhandara, BabaKiKatha, KainchiDhamMela]
 shots:
-  - scene: gate
+  - place: dham.a
     cam: push
-    amb: birds
-    sprites:
-      - {name: villagers, x: 540, y: 1700, h: 700, depth: 0.52}
+    cast: [{name: gaonwale, side: 0, dist: 4.6}]
     lines:
       - "कैंची धाम में, भंडारा चल रहा था।"
+  - place: dham.b
+    cam: right
+    cast: [{name: bhakt, side: 0.05, dist: 4.6}]
+    lines:
       - "हज़ारों भक्त, प्रसाद की राह देख रहे थे।"
-  - scene: kitchen
+  - place: rasoi.a
     cam: push
-    amb: fire
-    sprites:
-      - {name: cook, x: 215, y: 1670, h: 900, depth: 0.5}
+    cast: [{name: rasoiya, side: -0.72, dist: 3.1}]
     lines:
       - "कड़ाही चढ़ी थी, पूरियाँ बन रही थीं। तभी रसोइये के हाथ रुक गए।"
+  - place: rasoi.b
+    cam: left
+    lines:
       - "घी ख़त्म हो चुका था।"
-  - scene: ashram
-    take: side
+  - place: kuti.b
+    take: sit_left
     cam: push
-    sprites:
-      - {name: cook, x: 150, y: 1720, h: 920, depth: 0.52}
+    side: 0.35
+    cast: [{name: rasoiya, side: -1.0, dist: 3.2}]
     lines:
       - "घबराया हुआ सेवक, दौड़कर बाबा के पास पहुँचा।"
       - "बाबा, अब क्या होगा?"
-  - scene: ashram
-    take: close
+  - place: kuti.c
+    take: front
     cam: push
     lines:
       - baba: "अरे, घबराता क्यों है?"
-  - scene: ashram
-    take: mid
+  - place: baramda.b
+    take: teach
     cam: push
     lines:
       - baba: "नीचे नदी बह रही है ना? जा, वहाँ से दो कनस्तर पानी भर ला।"
-  - scene: kainchi
+  - place: jhoola_pul.a
     cam: push
-    amb: river
     lines:
       - "सेवक हैरान था। पर गुरु की आज्ञा थी।"
-  - scene: rapids
-    cam: right
-    amb: river
+  - place: pathreeli_nadi.a
+    cam: down
     lines:
       - "वह नदी से, पानी भर लाया।"
-  - scene: kitchen
-    cam: pull
-    amb: fire
+  - place: rasoi.c
+    cam: push
     bell: true
     lines:
       - "जैसे ही वह पानी कड़ाही में गिरा, सब देखते रह गए।"
-      - "पानी, घी बन चुका था! पूरियाँ तली गईं, और सबने भरपेट प्रसाद पाया।"
-  - scene: banyan
-    take: wide
+  - place: v_ghee.a
     cam: push
-    amb: birds
-    sprites:
-      - {name: devotees, x: 540, y: 1990, h: 480, depth: 0.85}
+    lines:
+      - "पानी, घी बन चुका था!"
+  - place: v_prasad.a
+    cam: right
+    lines:
+      - "पूरियाँ तली गईं, और सबने भरपेट प्रसाद पाया।"
+  - place: baramda.c
+    take: sit_right
+    cam: push
     lines:
       - "अगले दिन जब नया घी आया, तो बाबा ने कहा।"
-  - scene: banyan
-    take: close_r
+  - place: van_dhara.b
+    take: right
     cam: push
-    amb: birds
     lines:
       - baba: "जितना लिया था, उतना घी, नदी को लौटा दो। उधार कभी मत रखना।"
-  - scene: waterfall
+  - place: jharna.a
     cam: up
-    amb: river
     bell: true
     lines:
       - "जहाँ सेवा सच्ची हो, वहाँ कमी, कभी नहीं रहती।"

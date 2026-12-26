@@ -20,6 +20,7 @@ The first run also sets up Python packages and downloads the free Hindi voice mo
 
 ```bash
 ./run.sh list          # scripts in the library, ✔ = already made
+./run.sh places        # every place and camera angle, and how often it was used
 ./run.sh 04            # make (or re-make) one episode
 ./run.sh -n 2          # make 2 instead of 3
 ./run.sh check         # validate scripts and show their length, no rendering
@@ -33,19 +34,22 @@ When the script library runs out, `./run.sh` asks Claude to write new ones. In C
 ## How it works
 
 ```
-script (YAML) ─► natural Hindi voice ─► phoneme alignment ─► lips, nods, eyebrows + word timings
-                                                               │
-3D library (Blender, pre-rendered, in this repo)               ▼
-  Baba: 7 camera takes, mouth shapes, blinks, brows ─► compositor ─► mp4 + cover + post text
-  19 sets with depth and water maps, 8 cast members   (parallax camera, moving water, fire, mist, captions)
-                                  original tanpura / bansuri score + ambience ─┘
+script (YAML) ─► scene director ─► a different place and angle for every shot, fresh ones first
+      │
+      └─► natural Hindi voice ─► phoneme alignment ─► lips, nods, eyebrows + word timings
+                                                        │
+library (pre-rendered, in this repo)                    ▼
+  Baba: 18 performances ─► re-lit to match each place ─► compositor ─► mp4 + cover + post text
+  places: real landscapes + 3D sets, with depth, water, sky and leaf maps
+  cast: 11 people / groups and a steam engine        original tanpura / bansuri score + ambience ─┘
 ```
 
-- **The character** is sculpted from code in `blender/baba.py`, with proportions studied from archival photos and film: shaved domed head, dark brows, grey moustache, check blanket, white dhoti. No photo is used as a texture. It is a stylised 3D figure, not a deepfake.
-- **The voices** were designed from a written description ("elderly saint, deep, affectionate, slow"). They are nobody's real voice.
-- **Lip-sync** comes from the Devanagari text itself, aligned to the voice at 10 ms steps, so ब/म/प close the lips and आ opens them. Loudness drives nods and eyebrow lifts.
-- **Water** really moves: rivers flow with the perspective of the scene, waves roll in and wash up the beach, the waterfall falls.
-- **Speed**: the slow 3D work is already done and stored in `assets/`. Making a video only assembles it.
+- **Baba** is a full 3D model: an anatomical body and face fitted to reference pictures, about 80,000 individual hairs, cotton and a tartan wool blanket that were draped on him by cloth simulation. The pictures were only measured; no photo is used as a texture and no photo is animated. He is an animated character, not a deepfake.
+- **Performances** (`assets/takes`): face from the front, left, right, below and in profile; blessing, teaching and namaste gestures; seated on his takht or a mat from five sides; standing from four. Each stores its light in five separate layers, so the same performance can be lit by sunrise, moonlight or a kitchen fire.
+- **Places** (`assets/plates`, picture: `library/catalogue.jpg`): rivers, waterfalls, ponds, lakes, sea, mountains, forests, caves, fields, roads, railway, night skies cut from real 360° panoramas, and 3D sets of the Kainchi temple, gate, ashram, bhandara kitchen, village, ghat, train and more. Water flows, clouds drift, leaves stir, flames flicker.
+- **No repeats**: a video never shows the same view twice, and `content/usage.json` remembers what earlier videos used.
+- **The voices** were designed from a written description. Baba is "a grandfatherly monk, deep, slow, soft-spoken"; every sentence is checked for pitch, pace and steadiness and re-spoken if it sounds hurried. They are nobody's real voice.
+- **Lip-sync** comes from the Devanagari text itself, aligned to the voice at 10 ms steps, so ब/म/प close the lips and आ opens them.
 - **Music** is synthesised (four ragas), so there are no copyright claims.
 
 ## Change things
@@ -55,12 +59,23 @@ script (YAML) ─► natural Hindi voice ─► phoneme alignment ─► lips, n
 | Channel name, end card, labels, hashtags, videos per run, music volume | `config.yaml` |
 | Scripts | `content/episodes/*.yaml`, format in `content/WRITING_GUIDE.md` |
 | Voice choice | `voice:` in `config.yaml` (listen to `assets/voices`) |
-| Baba's look, sets, extras | `blender/`, then `./run.sh build-assets` (installs Blender's Python module; needs Python 3.13 and 8 GB RAM; several hours on a CPU, much less with a GPU) |
+| Places and angles | `library/locations.yaml` (real landscapes), `library/sets.yaml` + `blender/sets.py` (3D sets) |
+| Baba, cast, props | `blender/hero.py`, `poses.py`, `outfit.py`, `takes.py`, `people.py`, `props.py` |
+
+The 3D side needs `./run.sh setup-3d` once (Blender's Python module and about 4 GB of free source material; Python 3.13, 12 GB RAM). `./run.sh build-assets` then renders whatever is missing: 5-10 minutes per performance and 1-2 minutes per set view on 4 CPU cores, far less with a GPU.
 
 ## Posting
 
-Turn on the AI-content label when you upload (Instagram and Facebook: *AI info / Add AI label*; YouTube: *Altered or synthetic content*). The videos carry an on-screen "AI एनिमेशन" note and `post.txt` includes a disclosure.
+Turn on the AI-content label when you upload (Instagram and Facebook: *AI info / Add AI label*; YouTube: *Altered or synthetic content*). It matters more now that the picture looks close to real. The videos carry an on-screen "AI एनिमेशन" note and `post.txt` includes a disclosure.
 
 ## Licences
 
-Voice models: [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) and [Kokoro-82M](https://github.com/thewh1teagle/kokoro-onnx), both Apache-2.0. Fonts: Mukta and Yatra One, SIL Open Font License (`assets/fonts`). Character, sets, effects and music are generated by the code in this repo.
+| Used for | Source | Licence |
+|---|---|---|
+| Voice | [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2), [Kokoro-82M](https://github.com/thewh1teagle/kokoro-onnx) | Apache-2.0 |
+| Landscapes and surface materials | [Poly Haven](https://polyhaven.com/license) | CC0 |
+| Body and face base | [MakeHuman / MPFB2](https://github.com/makehumancommunity/mpfb2) assets | CC0 |
+| Depth and scene parsing (library building only) | Depth-Anything-V2-Small, UperNet-Swin-Small | Apache-2.0, MIT |
+| Fonts | Mukta, Yatra One | SIL OFL |
+
+Character, clothes, sets, effects and music are generated by the code in this repo.

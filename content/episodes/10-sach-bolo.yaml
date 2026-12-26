@@ -11,48 +11,66 @@ description: |
   सच बोलने से आपका मन कब हल्का हुआ? कमेंट में लिखिए।
 hashtags: [NeemKaroliBaba, KainchiDham, SachBolo, RamNaam, BabaKaGyan]
 shots:
-  - scene: pond
-    take: close
+  - place: van_talab.a
+    take: front
     cam: push
-    amb: birds
     lines:
       - "बेटा, एक बात बताओ।"
-      - "झूठ बोलकर, कभी चैन की नींद आई है?"
-  - scene: pond
-    take: mid
+  - place: van_talab.d
+    take: right
     cam: push
-    amb: birds
+    lines:
+      - "झूठ बोलकर, कभी चैन की नींद आई है?"
+  - place: pathreeli_nadi.d
+    take: teach
+    cam: push
     lines:
       - "एक झूठ बोलो, तो उसे छिपाना पड़ता है।"
-      - "फिर दूसरा झूठ, फिर तीसरा। मन पर बोझ, बढ़ता ही जाता है।"
-  - scene: pond
-    take: close_r
+  - place: shila_van
+    take: left
     cam: push
-    amb: birds
+    lines:
+      - "फिर दूसरा झूठ, फिर तीसरा। मन पर बोझ, बढ़ता ही जाता है।"
+  - place: pahadi_jheel.a
+    take: profile
+    cam: push
     bell: true
     lines:
       - "सच, इस तालाब के जल जैसा है।"
-      - "साफ़ है, इसलिए कुछ छिपाता नहीं।"
-  - scene: pond
-    take: wide
+  - place: pahadi_jheel.c
+    take: front
     cam: push
-    amb: birds
+    lines:
+      - "साफ़ है, इसलिए कुछ छिपाता नहीं।"
+  - place: ped_jheel.a
+    take: teach
+    cam: push
     lines:
       - "पर सुनो, सच को पत्थर मत बनाना।"
+  - place: ped_jheel.b
+    take: bless
+    cam: push
+    lines:
       - "सच बोलो, पर प्रेम से बोलो।"
-  - scene: pond
-    take: mid
-    cam: orbit
-    amb: birds
+  - place: van_pagdandi
+    take: sit
+    cam: push
     lines:
       - "भूल हो जाए, तो मान लो। हाथ जोड़कर कह दो, मुझसे गलती हुई।"
+  - place: van_pagdandi
+    take: namaste
+    cam: push
+    lines:
       - "इससे कोई छोटा नहीं होता।"
-  - scene: pond
-    take: close
-    cam: pull
-    halo: 0.7
-    amb: birds
+  - place: kamal_talab.b
+    take: left
+    cam: push
     bell: true
     lines:
       - "आज से, बस एक काम करना। सबसे प्रेम करो, और सच बोलो।"
+  - place: jheel_din.a
+    take: low
+    cam: pull
+    halo: 0.6
+    lines:
       - "मन अपने आप, हल्का हो जाएगा।"

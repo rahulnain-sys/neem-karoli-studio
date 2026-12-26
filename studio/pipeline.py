@@ -4,7 +4,7 @@ import multiprocessing as mp
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np, soundfile as sf, yaml, cv2
 from scipy.signal import resample_poly
-from . import voice, music, compose, actor, text
+from . import voice, music, compose, actor, text, library, director
 
 ROOT = actor.ROOT
 FPS, W, H = compose.FPS, compose.W, compose.H
@@ -32,7 +32,8 @@ def load(path):
 
 def validate(ep):
     e = []
-    sprites = {f[:-5] for f in os.listdir(os.path.join(ROOT, "assets", "sprites"))} if os.path.isdir(os.path.join(ROOT, "assets", "sprites")) else set()
+    P, people = library.places(), compose.cast_info()
+    tags = {t for p in P.values() for t in p.get("tags", [])}
     for k in ("title", "type", "hook", "description", "shots"):
         if not ep.get(k):
             e.append(f"missing '{k}'")
@@ -40,34 +41,45 @@ def validate(ep):
         e.append("type must be 'story' or 'gyan'")
     if ep.get("raga", "bhupali") not in music.RAGAS:
         e.append(f"raga must be one of {list(music.RAGAS)}")
+    used, known = [], set(compose.TAKES) | {"talk", "gesture"}
     for i, s in enumerate(ep.get("shots") or [], 1):
-        if s.get("scene") not in compose.SCENES:
-            e.append(f"shot {i}: unknown scene {s.get('scene')!r}; use {list(compose.SCENES)}")
-        if s.get("take") and s["take"] not in compose.TAKE_POS:
-            e.append(f"shot {i}: unknown take {s['take']!r}; use {list(compose.TAKE_POS)}")
+        k, _, v = str(s.get("place", "")).partition(".")
+        if not s.get("place") and not s.get("find"):
+            e.append(f"shot {i}: say where it happens with place: <id> or find: [tags]  (./run.sh places)")
+        elif s.get("place") and (k not in P or (v and v not in P[k]["views"])):
+            e.append(f"shot {i}: unknown place {s['place']!r}  (./run.sh places)")
+        elif s.get("find") and s["find"][0] not in tags:
+            e.append(f"shot {i}: nothing is tagged {s['find'][0]!r}; tags: {', '.join(sorted(tags))}")
+        if v:
+            used.append(s["place"])
+        t = s.get("take")
+        if t and t not in known:
+            e.append(f"shot {i}: unknown take {t!r}; use {sorted(known)}")
         if s.get("cam", "push") not in compose.MOVES:
             e.append(f"shot {i}: unknown cam {s['cam']!r}; use {list(compose.MOVES)}")
-        for q in s.get("sprites", []):
-            if sprites and q.get("name") not in sprites:
-                e.append(f"shot {i}: unknown sprite {q.get('name')!r}; use {sorted(sprites)}")
-            if "h" not in q:
-                e.append(f"shot {i}: sprite needs h (height in px)")
+        for q in s.get("cast", []):
+            if q.get("name") not in people:
+                e.append(f"shot {i}: unknown cast {q.get('name')!r}; use {sorted(people)}")
+        for q in [s]+list(s.get("cast", [])):
+            for w in ("side", "dist", "to", "to_dist", "time", "delay", "size", "zoom", "halo", "gap", "pause", "x", "y"):
+                if isinstance(q.get(w), str):
+                    e.append(f"shot {i}: {w} must be a number; write -0.5, not -.5")
         if not s.get("lines"):
             e.append(f"shot {i}: no lines")
         for ln in s.get("lines") or []:
-            who, t = split_line(ln, ep)
+            who, tx = split_line(ln, ep)
             if who not in voice.VOICES:
                 e.append(f"shot {i}: unknown speaker {who!r}")
-            if re.search("[A-Za-z0-9]", t):
-                e.append(f"shot {i}: write everything in Devanagari words (no digits/Latin): {t!r}")
-            if who == "baba" and s.get("take") not in compose.SPEAKING:
-                e.append(f"shot {i}: Baba must be on screen when he speaks; take must be one of {list(compose.SPEAKING)}")
+            if re.search("[A-Za-z0-9]", tx):
+                e.append(f"shot {i}: write everything in Devanagari words (no digits/Latin): {tx!r}")
+            if who == "baba" and t not in compose.SPEAKING+("talk", "gesture"):
+                e.append(f"shot {i}: Baba must be on screen when he speaks; take must be talk, gesture or one of {list(compose.SPEAKING)}")
             if ep.get("type") == "gyan" and who != "baba":
                 e.append(f"shot {i}: in a gyan video only Baba speaks")
-        if ep.get("type") == "gyan" and s.get("sprites"):
-            e.append(f"shot {i}: a gyan video shows only Baba; remove sprites")
-        if s.get("scene") in compose.WET and (s.get("sprites") or s.get("take") not in (None, "close", "close_r")):
-            e.append(f"shot {i}: {s['scene']} has water in front; there use only close, close_r or no people")
+        if ep.get("type") == "gyan" and (s.get("cast") or not t):
+            e.append(f"shot {i}: a gyan video shows Baba, and only Baba, in every shot")
+    for v in sorted({v for v in used if used.count(v) > 1}):
+        e.append(f"view {v} is used twice; every shot needs its own picture")
     return e
 
 
@@ -114,9 +126,10 @@ def build(ep):
     """Voice everything, align it, and lay shots, captions and lip tracks on a timeline."""
     voice.prepare([ep])
     spoken = voice.clips(ep)
+    plan = director.direct(ep)
     t = LEAD
     shots, caps, clips = [], [], []
-    for si, s in enumerate(ep["shots"]):
+    for si, s in enumerate(plan):
         sh = dict(s, seed=zlib.crc32(f"{ep['id']}{si}".encode()) % 97, t0=t-(LEAD if si == 0 else XF/2+.05))
         speech = []
         for who, txt, mood in spoken[si]:
@@ -128,13 +141,14 @@ def build(ep):
                 caps.append(dict(words=tuple(words[j][0] for j in g), times=[words[j][1:] for j in g]))
             if who == "baba":
                 speech.append((t, a, ph))
-            t += len(a)/voice.SR+(s.get("gap", .32))
-        t += s.get("pause", .28)
+            t += len(a)/voice.SR+s.get("gap", .50 if who == "baba" else .32)
+        t += s.get("pause", .40 if spoken[si][-1][0] == "baba" else .28)
         sh["t1"] = t
         sh["speech"] = speech
         shots.append(sh)
     total = t+TAIL
     shots[-1]["t1"] = total
+    shots[0]["opening"] = True
     for i, sh in enumerate(shots):
         end = shots[i+1]["t0"]+XF if i+1 < len(shots) else total
         sh["dur"] = end-sh["t0"]
@@ -161,7 +175,7 @@ def build(ep):
         a["t0"], a["t1"] = a["times"][0][0]-.04, min(b["times"][0][0]-.04, a["times"][-1][1]+.45)
     caps[-1]["t0"], caps[-1]["t1"] = caps[-1]["times"][0][0]-.04, caps[-1]["times"][-1][1]+.35
     return dict(id=ep["id"], hook=ep["hook"], type=ep["type"], shots=shots, caps=caps, clips=clips, total=total,
-                raga=ep.get("raga", "bhupali"))
+                raga=ep.get("raga", "bhupali"), plates=[s["plate"] for s in shots])
 
 
 def mix(tl, path):
@@ -204,9 +218,12 @@ def _init(tl):
 def picture(tl, t):
     i = max(j for j, s in enumerate(tl["shots"]) if s["t0"] <= t+1e-6 or j == 0)
     s = tl["shots"][i]
+    p = tl["shots"][i-1] if i else None
+    clean = p and p.get("take") and s.get("take")          # Baba to Baba is a straight cut; places dissolve into each other
+    if clean and t-s["t0"] < XF/2:
+        return compose.shot_frame(p, t-p["t0"])
     img = compose.shot_frame(s, t-s["t0"])
-    if i and t-s["t0"] < XF:
-        p = tl["shots"][i-1]
+    if p and not clean and t-s["t0"] < XF:
         k = compose.ease((t-s["t0"])/XF)
         img = compose.shot_frame(p, t-p["t0"])*(1-k)+img*k
         img = img+.10*np.sin(np.pi*k)*np.array((.35, .65, 1), np.float32)     # warm light leak on the cut
@@ -302,9 +319,10 @@ def produce(path, outdir, preview=False):
     os.replace(tmp, video)
     os.remove(wav)
     c = ep.get("cover_time")
-    s = next((s for s in tl["shots"] if s.get("take") in ("close", "close_r")), next((s for s in tl["shots"] if s.get("take")), tl["shots"][0]))
+    s = next((s for s in tl["shots"] if s.get("take") in ("front", "left", "right")), next((s for s in tl["shots"] if s.get("take")), tl["shots"][0]))
     cover(tl, s["t0"]+min(1.2, s["dur"]/2) if c is None else c, os.path.join(out, "cover.jpg"))
     post(ep, os.path.join(out, "post.txt"))
+    director.remember(ep["id"], tl["plates"])
     print(f"  ✔ {os.path.relpath(video, ROOT)}  ({(time.time()-t0)/60:.1f} min)", flush=True)
     return video
 

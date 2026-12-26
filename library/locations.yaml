@@ -1,0 +1,76 @@
+# Photographic locations. views: letter -> [heading, pitch, field of view] in degrees.
+# tags drive the scene director: a script asks for "river" or "forest dawn" and gets a view that has not been used yet.
+# ---- running water
+van_dhara:      {pano: lauter_waterfall, name: "वन की बहती धारा", tags: [river, stream, forest, day], views: {a: [62, -6, 54], b: [112, -8, 52], c: [150, -4, 50], d: [92, 2, 44]}, only: {a: {flow: [run, 22, 150]}, b: {flow: [run, 24, 170]}, c: {flow: [run, 12, 90]}, d: {flow: [run, 26, 170]}}}
+jharna:         {pano: crystal_falls, name: "झरना", tags: [waterfall, water, forest, day], views: {a: [-124, 4, 52], b: [-100, -6, 54], c: [92, -2, 52]}, only: {a: {flow: [run, 90, 210]}, b: {flow: [run, 90, 60]}}, fx: [mist]}
+pathreeli_nadi: {pano: monbachtal_riverbank, name: "पत्थरों वाली नदी", tags: [river, stream, forest, gold], views: {a: [16, -8, 54], b: [-78, -7, 52], c: [48, -6, 50], d: [120, -6, 52]}, only: {a: {flow: [run, 100, 90]}, b: {flow: [run, 165, 40]}, c: {flow: [run, 165, 40]}}, fx: [dust]}
+ghati_jharna:   {pano: xanderklinge, name: "घाटी का झरना", tags: [waterfall, stream, forest, day], views: {a: [104, -2, 50], b: [-72, -4, 54], c: [36, -3, 52]}, only: {a: {flow: [run, 103, 190]}, b: {flow: [run, 90, 30]}}, fx: [mist]}
+jhoola_pul:     {pano: wobbly_bridge, name: "नदी पर पुल", tags: [river, bridge, stream, day, hills], views: {a: [2, -7, 52], b: [-100, -8, 52], c: [76, -7, 50], d: [-48, -3, 54]}, only: {b: {flow: [run, 85, 70]}, c: {flow: [run, 92, 70]}}, fx: [birds]}
+kaai_nala:      {pano: mossy_forest, name: "काई वाले पत्थर", tags: [stream, forest, day], views: {a: [-112, -6, 52], b: [38, -7, 52], c: [98, -5, 50]}, only: {a: {flow: [run, 100, 50]}}, fx: [dust]}
+# ---- still water
+van_talab:      {pano: epping_forest_01, name: "वन का तालाब", tags: [pond, forest, day], views: {a: [72, -4, 52], b: [100, -5, 48], c: [10, -4, 52], d: [-60, -4, 52]}, flow: [still, 0, 0]}
+shant_talab:    {pano: stream, name: "शांत तालाब", tags: [pond, day], views: {a: [-22, -6, 52], b: [-52, -4, 46]}, flow: [still, 0, 0]}
+jheel_din:      {pano: lakeside, name: "नीली झील", tags: [lake, river, day], views: {a: [92, -5, 52], b: [-142, -6, 52], c: [46, 0, 52], d: [-50, -3, 52]}, flow: [run, 8, 20]}
+jheel_suryoday: {pano: lakeside_sunrise, name: "सूर्योदय में नदी", tags: [lake, river, dawn, gold], views: {a: [50, -2, 52], b: [-38, -5, 52], c: [-128, -4, 52], d: [128, -3, 50]}, flow: [run, 8, 18]}
+jheel_raat:     {pano: lakeside_night, name: "रात की नदी", tags: [lake, river, night], views: {a: [52, -2, 52], b: [-52, -4, 52], c: [-132, -3, 52]}, flow: [run, 8, 10], only: {b: {stand: false}}}
+pahadi_jheel:   {pano: radkow_lake, name: "पहाड़ों की झील", tags: [lake, pond, day, hills], views: {a: [66, -3, 52], b: [112, -5, 52], c: [-170, -4, 52]}, flow: [run, 8, 9]}
+ped_jheel:      {pano: emmarentia, name: "पेड़ों से घिरी झील", tags: [lake, pond, day], views: {a: [42, -4, 52], b: [92, -4, 54], c: [-58, -4, 52]}, flow: [still, 0, 0]}
+badal_jheel:    {pano: shudu_lake, name: "बादलों वाली झील", tags: [lake, cloudy, hills], views: {a: [40, 1, 46], b: [84, 1, 46]}, flow: [still, 0, 0]}
+him_jheel:      {pano: lago_disola, name: "बर्फ़ीली झील और हिमालय", tags: [mountain, snow, lake, day], views: {a: [94, 0, 52], b: [-162, 0, 52], c: [-58, 0, 52]}, flow: [still, 0, 0]}
+# ---- sea
+samudra_suryoday: {pano: umhlanga_sunrise, name: "समुद्र पर सूर्योदय", tags: [ocean, dawn, sky], views: {a: [46, 2, 52], b: [96, -2, 52], c: [14, 0, 48]}, flow: [sea, 90, 0]}
+samudra_dhundh: {pano: fish_hoek_beach, name: "धुंध में समुद्र", tags: [ocean, mist, dawn], views: {a: [34, -2, 52], b: [66, -4, 50], c: [-8, -2, 48]}, flow: [sea, 90, 0]}
+samudra_chattan: {pano: simons_town_rocks, name: "चट्टानों से टकराता समुद्र", tags: [ocean, day], views: {a: [48, -3, 52], b: [-6, -5, 52], c: [112, -4, 52]}, flow: [sea, 90, 0]}
+samudra_khadi:  {pano: secluded_beach, name: "शांत समुद्र तट", tags: [ocean, day], views: {a: [14, -4, 52], b: [52, -4, 50], c: [118, -4, 52]}, flow: [sea, 90, 0]}
+samudra_unchai: {pano: white_cliff_top, name: "ऊँचाई से समुद्र", tags: [ocean, mountain, cloudy], views: {a: [-146, -3, 52], b: [-108, -4, 52], c: [34, 0, 54]}, flow: [sea, 90, 0]}
+# ---- mountains
+himalay_shikhar: {pano: montorfano, name: "ऊँचा पर्वत", tags: [mountain, hills, gold], views: {a: [-4, 4, 60], b: [134, 0, 50], c: [-118, 0, 52]}}
+hari_ghati:     {pano: champagne_castle_1, name: "हरी घाटी और पर्वत", tags: [mountain, hills, path, day], views: {a: [-112, -2, 50], b: [-58, -2, 50], c: [-6, -5, 52], d: [172, -5, 52]}, fx: [birds]}
+parvat_shrinkhala: {pano: pizzo_pernice, name: "दूर तक पर्वतमाला", tags: [mountain, sky, mist, day], views: {a: [-16, -2, 50], b: [42, -2, 50], c: [112, -3, 50], d: [-150, -2, 52]}}
+sanjh_pahad:    {pano: rolling_hills, name: "साँझ की पगडंडी", tags: [hills, path, sunset, gold], views: {a: [46, -4, 52], b: [-86, -4, 52], c: [-150, -3, 52]}, fx: [birds]}
+parvat_maidan:  {pano: alps_field, name: "पर्वत की तलहटी", tags: [mountain, field, day], views: {a: [24, 0, 54], b: [84, 0, 52], c: [-132, -2, 52]}, fx: [birds]}
+chattan_bhor:   {pano: klippad_sunrise_1, name: "चट्टानों की भोर", tags: [hills, dawn], views: {a: [-18, -3, 52], b: [48, 0, 52], c: [126, -4, 52]}}
+devdar_dhalan:  {pano: immenstadter_horn, name: "देवदार की ढलान", tags: [hills, forest, day], views: {a: [12, 0, 52], b: [-132, 0, 52], c: [84, -2, 52], d: [-48, -2, 52]}}
+baadal_ghati:   {pano: golden_gate_hills, name: "बादलों वाली घाटी", tags: [hills, sky, day], views: {a: [62, 2, 52], b: [118, 0, 52], c: [-46, 0, 54]}, fx: [birds]}
+bhor_gulabi:    {pano: kiara_1_dawn, name: "गुलाबी भोर", tags: [mountain, dawn, sky], views: {a: [42, 2, 52], b: [-22, 0, 52], c: [124, -2, 52]}}
+sandhya_parvat: {pano: kiara_8_sunset, name: "पर्वत पर संध्या", tags: [mountain, sunset, gold], views: {a: [48, 0, 52], b: [112, -4, 52], c: [-62, -3, 52]}, fx: [birds]}
+dhoop_shikhar:  {pano: cape_hill, name: "धूप में शिखर", tags: [mountain, gold, mist], views: {a: [34, 0, 52], b: [-70, -3, 52], c: [102, -2, 52]}}
+shikhar_suryast: {pano: table_mountain_2, name: "शिखर से सूर्यास्त", tags: [mountain, sunset, sky], views: {a: [48, 0, 52], b: [-96, -2, 52]}}
+megh_parvat:    {pano: fouriesburg_mountain_cloudy, name: "मेघों से ढका पर्वत", tags: [mountain, cloudy], views: {a: [-8, 0, 52], b: [-78, 0, 52]}}
+dhundh_pahadi:  {pano: kloofendal_misty_morning, name: "धुंध भरी पहाड़ी", tags: [hills, mist, dawn], views: {a: [-112, 0, 52], b: [26, 0, 52]}, fx: [mist]}
+# ---- forest
+cheed_dhundh:   {pano: misty_pines, name: "कोहरे में चीड़ का जंगल", tags: [forest, mist, dawn, hills], views: {a: [6, 2, 54], b: [82, 2, 52], c: [-126, 0, 52], d: [-60, 0, 52]}, fx: [mist]}
+cheed_dhoop:    {pano: forest_slope, name: "चीड़ वन में धूप", tags: [forest, gold, day], views: {a: [-52, 0, 54], b: [16, 0, 52], c: [116, 0, 52], d: [-150, -4, 52]}, fx: [dust]}
+van_pagdandi:   {pano: monks_forest, name: "वन की पगडंडी", tags: [forest, path, day], views: {a: [29, -4, 52], b: [-58, -3, 52], c: [92, 0, 52]}, fx: [dust]}
+van_ujala:      {pano: river_walk_1, name: "वन में उजाला", tags: [forest, path, gold], views: {a: [-32, -3, 52], b: [118, 0, 52], c: [-168, -4, 52]}, fx: [dust]}
+upvan:          {pano: shady_patch, name: "घने पेड़ों की छाँव", tags: [forest, field, tree, day], views: {a: [68, 0, 54], b: [-82, 0, 52], c: [146, 0, 52]}, fx: [dust]}
+bada_vriksha:   {pano: woods, name: "विशाल वृक्ष", tags: [tree, forest, gold], views: {a: [-92, -2, 56], b: [8, -2, 54], c: [128, -2, 52]}, fx: [dust]}
+sadabahar_van:  {pano: rainforest_trail, name: "सदाबहार वन", tags: [forest, path, day], views: {a: [-112, 0, 52], b: [96, 0, 52], c: [22, 0, 52]}, fx: [dust]}
+sanjh_van:      {pano: sunset_forest, name: "साँझ का वन", tags: [forest, path, sunset], views: {a: [-100, -2, 52], b: [78, -2, 52]}}
+hara_rasta:     {pano: lush_dirt_path, name: "हरियाली का रास्ता", tags: [path, forest, village, day], views: {a: [34, -3, 52], b: [-148, -3, 52], c: [100, -2, 52]}}
+shila_gufa:     {pano: phalzer_forest_01, name: "शिला के नीचे", tags: [cave, forest, gold], views: {a: [-112, 0, 56], b: [134, 0, 54], c: [22, 0, 52]}, fx: [dust]}
+shila_van:      {pano: felsenlabyrinth, name: "शिलाओं का वन", tags: [forest, hills, day], views: {a: [-72, 0, 54], b: [52, 0, 52]}}
+vat_chhaya:     {pano: green_sanctuary, name: "वट की छाया", tags: [tree, forest, day], views: {a: [-146, 0, 54], b: [-62, 0, 54], c: [64, 0, 52]}, fx: [dust]}
+gufa_van:       {pano: forest_cave, name: "वन की गुफा", tags: [cave, forest, autumn], views: {a: [86, -2, 50], b: [-58, 0, 54], c: [18, 0, 52]}}
+gufa_dwar:      {pano: cave_wall, name: "गुफा का द्वार", tags: [cave, waterfall, day], views: {a: [124, 0, 54], b: [-142, 0, 54], c: [8, 0, 56]}}
+patjhad:        {pano: autumn_forest_04, name: "पतझड़ का वन", tags: [forest, autumn, sunset, gold], views: {a: [52, 0, 52], b: [-152, 0, 52]}, fx: [dust]}
+# ---- fields and roads
+khet_sadak:     {pano: mealie_road, name: "खेतों के बीच सड़क", tags: [path, field, village, gold, dawn], views: {a: [-122, -3, 52], b: [55, -4, 52], c: [-40, -3, 52]}, fx: [birds]}
+kohra_khet:     {pano: misty_farm_road, name: "कोहरे में खेत का रास्ता", tags: [path, field, village, mist, dawn], views: {a: [-68, -3, 50], b: [113, -4, 50]}, fx: [mist]}
+ped_sadak:      {pano: sunny_country_road, name: "पेड़ों वाली सड़क", tags: [path, tree, village, day], views: {a: [18, -3, 52], b: [-30, -2, 52], c: [-122, -3, 52]}}
+khet_kheti:     {pano: lonely_road_afternoon, name: "खेत की मेड़", tags: [field, path, village, day], views: {a: [16, -4, 52], b: [-104, -4, 52], c: [94, -4, 50]}}
+sandhya_sadak:  {pano: goegap_road, name: "संध्या की सड़क", tags: [path, hills, sunset, gold], views: {a: [48, -2, 52], b: [-2, -4, 52], c: [-92, -2, 52]}}
+hara_maidan:    {pano: wildflower_field, name: "हरा मैदान", tags: [field, village, dawn], views: {a: [-48, -3, 52], b: [-146, -2, 50], c: [112, -3, 50]}}
+baag_dhoop:     {pano: meadow, name: "बाग़ में धूप", tags: [tree, field, gold], views: {a: [84, 0, 52], b: [-104, 0, 52]}, fx: [dust]}
+baag:           {pano: meadow_2, name: "बाग़", tags: [field, tree, day], views: {a: [-12, 0, 52], b: [118, 0, 52]}}
+megh_khet:      {pano: citrus_orchard, name: "मेघों के नीचे खेत", tags: [field, village, cloudy, sky], views: {a: [78, 2, 52], b: [-40, -2, 52]}}
+gaon_rasta:     {pano: small_rural_road, name: "गाँव का रास्ता", tags: [path, village, cloudy], views: {a: [-42, -3, 52], b: [142, -3, 50], c: [44, 0, 52]}}
+godhuli:        {pano: rural_evening_road, name: "गोधूलि", tags: [path, field, village, dusk, night], views: {a: [26, -3, 52], b: [84, -2, 52], c: [-60, -2, 52]}, fx: [birds]}
+nadi_kinara:    {pano: nkuhlu, name: "नदी किनारे पेड़", tags: [river, tree, day], views: {a: [-66, 0, 50]}}
+# ---- railway
+rail_dhoop:     {pano: bloem_train_track_clear, name: "रेल की पटरी, सुबह", tags: [railway, gold, dawn], views: {a: [32.7, -4, 52], b: [-147.5, -4, 52], c: [-46, -3, 52], d: [106, -3, 52]}}
+rail_badal:     {pano: bloem_train_track_cloudy, name: "रेल की पटरी", tags: [railway, cloudy, day], views: {a: [35.7, -5, 52], b: [-144.3, -5, 52], c: [112, -4, 52], d: [-32, -3, 52]}}
+# ---- night
+akash_ganga:    {pano: rogland_clear_night, name: "आकाशगंगा", tags: [night, sky, stars, mountain], views: {a: [-8, 14, 54], b: [140, 12, 54], c: [-70, 6, 52]}}
+taaron_raat:    {pano: dikhololo_night, name: "तारों भरी रात", tags: [night, sky, tree], views: {a: [32, 6, 52], b: [132, 6, 52], c: [-82, 4, 52]}}
+chandni:        {pano: moonlit_golf, name: "चाँदनी रात", tags: [night, field, moon], views: {a: [24, 2, 52], b: [-62, 0, 52]}}

@@ -17,11 +17,13 @@ REF = os.path.join(ROOT, "assets", "voices")
 
 BABA_REF = "बेटा, इतना परेशान क्यों है? भगवान को पाना कठिन नहीं है। बस, सबसे प्रेम कर। सबकी सेवा कर। और राम का नाम लेता रह।"
 NARR_REF = "बात बहुत पुरानी है। एक रात, अचानक बाबा उनके घर आए। और फिर जो हुआ, उस पर किसी को यकीन नहीं हुआ।"
-REF_TEXT = {"baba": BABA_REF, "narrator": NARR_REF}
+SANT_REF = "बेटा, चिंता मत कर। भगवान सब देख रहे हैं। सबसे प्रेम कर, सबकी सेवा कर, और राम का नाम लेता रह। सब ठीक हो जाएगा।"
+REF_TEXT = {"baba": BABA_REF, "narrator": NARR_REF, "baba_sant": SANT_REF, "baba_dada": SANT_REF}
 
 VOICES = {   # role -> mastering + light-engine settings
     "narrator": dict(kokoro="hm_psi", speed=0.93, pitch=1.0, warm=1.5, room=0.030),
-    "baba": dict(age=0.94, kokoro="hm_omega", speed=0.90, pitch=0.90, warm=2.5, room=0.055),
+    # Baba speaks sentence by sentence, with silence in between; takes that come out hurried, high or excited are redone
+    "baba": dict(age=0.97, kokoro="hm_omega", speed=0.84, pitch=0.86, warm=3.0, room=0.075, pause=.62, f0=(78, 118), rate=(4.5, 14.5)),
 }
 KOKORO = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 VOX = "openbmb/VoxCPM2"
@@ -39,8 +41,8 @@ def engine():
 
 def reference(role):
     """(audio path, transcript) of the chosen audition, e.g. baba_c."""
-    name = settings().get(role, {"baba": "baba_c", "narrator": "narrator_a"}[role])
-    return os.path.join(REF, name+".flac"), REF_TEXT[role]
+    name = settings().get(role, {"baba": "baba_sant", "narrator": "narrator_a"}[role])
+    return os.path.join(REF, name+".flac"), REF_TEXT.get(name, REF_TEXT[role])
 
 
 # ------------------------------------------------------------------ models
@@ -119,20 +121,67 @@ def prepare(eps):
                          "close other programs, or set `voice: engine: light` in config.yaml.\n"+(r.stderr or "")[-600:])
 
 
+def pitch(a, sr=SR):
+    """Median pitch in Hz and its spread (how lively the melody is)."""
+    x = a[::3].astype(np.float64)
+    sr //= 3
+    n, out, loud = int(.05*sr), [], np.sqrt((a**2).mean())
+    for i in range(0, len(x)-n, int(.02*sr)):
+        w = x[i:i+n]-x[i:i+n].mean()
+        if np.sqrt((w**2).mean()) < .3*loud:
+            continue
+        c = np.correlate(w, w, "full")[n-1:]
+        c = c/(c[0]+1e-9)
+        lo, hi = int(sr/260), int(sr/60)
+        k = lo+int(c[lo:hi].argmax())
+        if c[k] > .45:
+            out.append(sr/k)
+    return (float(np.median(out)), float(np.percentile(out, 90)-np.percentile(out, 10))) if len(out) > 5 else (0.0, 0.0)
+
+
+def sentences(text):
+    """Split at full stops; tiny ones ("राम, राम।") stay with their neighbour."""
+    q = [t.strip() for t in re.findall(r"[^।?!॥]+[।?!॥]?", text) if t.strip()]
+    out = []
+    for t in q:
+        if out and (len(out[-1]) < 15 or len(t) < 11):
+            out[-1] += " "+t
+        else:
+            out.append(t)
+    return out
+
+
 def _natural(text, role, mood):
+    v = VOICES[role]
+    if v.get("pause") and len(sentences(text)) > 1:
+        gap = np.zeros(int(v["pause"]*SR), np.float32)
+        parts = []
+        for t in sentences(text):
+            a = _utter(t, role, mood)
+            parts += [a/(np.percentile(_env(a), 95)+1e-6)*.16, gap]
+        return np.concatenate(parts[:-1])
+    return _utter(text, role, mood)
+
+
+def _utter(text, role, mood):
     import torch
+    v = VOICES[role]
     wav, tr = reference(role)
     n = len(re.sub(r"[^\u0900-\u097f]", "", text))
     best = None
-    for seed in (11, 23, 47, 5):
+    for seed in (11, 23, 47, 5, 71)[:5 if v.get("f0") else 4]:
         torch.manual_seed(seed+int(hashlib.sha1(text.encode()).hexdigest()[:6], 16) % 1000)
-        if mood:
+        if mood and not v.get("f0"):
             a = _vox().generate(text=f"({mood}){text}", reference_wav_path=wav, cfg_value=2.0, inference_timesteps=10)
         else:
             a = _vox().generate(text=text, prompt_wav_path=wav, prompt_text=tr, reference_wav_path=wav, cfg_value=2.0, inference_timesteps=10)
         a = trim(np.asarray(a, np.float32))
         rate = n/(voiced(a)+1e-6)                        # characters per voiced second: catches skipped or looping speech
-        miss = max(0, 9.0-rate, rate-22.0)
+        lo, hi = v.get("rate", (9.0, 22.0))
+        miss = max(0, lo-rate, rate-hi)
+        if v.get("f0"):                                  # calm means low and level
+            f, spread = pitch(a)
+            miss += max(0, v["f0"][0]-f, f-v["f0"][1])/8+max(0, spread-62)/30
         if best is None or miss < best[0]:
             best = (miss, a)
         if miss == 0:
@@ -180,7 +229,7 @@ def trim(a, pad=0.04):
 def _path(who, text, mood=None):
     eng = engine()
     ref = os.path.basename(reference(who)[0]) if eng == "natural" else {k: v for k, v in VOICES[who].items() if k != "age"}
-    key = hashlib.sha1(json.dumps([text, who, mood, eng, ref, 7], sort_keys=True).encode()).hexdigest()[:16]
+    key = hashlib.sha1(json.dumps([text, who, mood, eng, ref, VOICES[who].get("pause"), 8 if VOICES[who].get("pause") else 7], sort_keys=True).encode()).hexdigest()[:16]
     return os.path.join(ROOT, ".cache", "tts", key+".flac")
 
 

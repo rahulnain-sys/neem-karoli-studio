@@ -6,6 +6,15 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIB = os.path.join(ROOT, "content", "episodes")
 
 
+def place_list():
+    """Every place with its angles and tags, least used first."""
+    from . import director, library
+    use = [v for ps in director.ledger().values() for v in ps]
+    P = library.places()
+    n = {k: sum(v.split(".")[0] == k for v in use)/len(P[k]["views"]) for k in P}
+    return "\n".join(f"- {k}.{'|'.join(P[k]['views'])}: {P[k]['name']} [{', '.join(P[k]['tags'])}]" for k in sorted(P, key=n.get))
+
+
 def write(n):
     from . import pipeline
     if not shutil.which("claude"):
@@ -19,7 +28,7 @@ def write(n):
         titles = "\n".join("- "+pipeline.read_yaml(p)["title"] for p in have)
         num = max([int(m.group(1)) for p in have if (m := re.match(r"(\d+)", os.path.basename(p)))], default=0)+1
         kind = "gyan" if num % 2 == 0 else "story"
-        ask = (f"{guide}\n\n## Task\nWrite ONE new episode of type `{kind}`. Do not repeat these:\n{titles}\n\n"
+        ask = (f"{guide}\n\n## Places (least used first; choose from the top when they fit)\n{place_list()}\n\n## Task\nWrite ONE new episode of type `{kind}`. Do not repeat these:\n{titles}\n\n"
                "Reply with only the YAML document. First line must be a comment: `# slug: short-latin-slug`.")
         err = ""
         for attempt in range(3):

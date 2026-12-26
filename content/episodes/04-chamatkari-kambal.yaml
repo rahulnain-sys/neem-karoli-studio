@@ -9,90 +9,92 @@ description: |
   अंत तक ज़रूर देखें 🙏
 hashtags: [BabaKaKambal, BabaKiKatha, Miracle]
 shots:
-  - scene: warfront
+  - place: morcha.a
     cam: right
     amb: fire
     lines:
       - "दूर बर्मा में, भयंकर जंग चल रही थी।"
-  - scene: hut
+  - place: gaon.c
+    cam: push
+    cast: [{name: couple, side: 0, dist: 3.4}]
+    lines:
+      - "और इधर, फतेहगढ़ में, एक बूढ़ा जोड़ा, अपने इकलौते बेटे की राह देख रहा था।"
+  - place: v_chitthi
     cam: push
     amb: night
-    sprites:
-      - {name: couple, x: 540, y: 1690, h: 620, depth: 0.52}
     lines:
-      - "और इधर, फतेहगढ़ में, एक बूढ़ा जोड़ा, अपने इकलौते बेटे की राह देख रहा था। बेटा, उसी जंग में था।"
-  - scene: hut
+      - "बेटा, उसी जंग में था।"
+  - place: kutir.a
     take: stand
     cam: push
-    amb: night
     bell: true
+    dist: 3.4
     lines:
       - "एक रात, अचानक बाबा उनके घर आए।"
-  - scene: hut
-    take: close
+  - place: kutir_andar.a
+    take: front
     cam: push
-    amb: night
     lines:
       - baba: "आज रात, मैं यहीं रुकूँगा।"
-  - scene: hut
-    take: wide
-    cam: left
+  - place: v_kambal.a
+    cam: push
     amb: night
-    eyes: closed
     lines:
       - "घर में बस एक खाट थी, और एक कंबल। दोनों ने वही, बाबा को दे दिया।"
-      - "पर बाबा, सारी रात कराहते रहे। जैसे कोई उन्हें मार रहा हो।"
-  - scene: village
-    take: close_r
+  - place: kutir_andar.b
+    take: left
     cam: push
-    amb: birds
+    eyes: closed
+    lines:
+      - "पर बाबा, सारी रात कराहते रहे। जैसे कोई उन्हें मार रहा हो।"
+  - place: v_kambal.b
+    cam: right
     lines:
       - "सुबह बाबा ने कंबल लपेटकर, उन्हें दे दिया।"
-      - baba: "इसे खोलना मत। सीधे गंगा में बहा दो।"
-  - scene: village
-    take: mid
+  - place: gaon.b
+    take: right
     cam: push
-    amb: birds
+    lines:
+      - baba: "इसे खोलना मत। सीधे गंगा में बहा दो।"
+  - place: khet_sadak.a
+    take: bless
+    cam: push
     lines:
       - baba: "चिंता मत करो। तुम्हारा बेटा, एक महीने में लौट आएगा।"
-  - scene: river
-    cam: push
-    amb: river
+  - place: hara_rasta.a
+    cam: pull
+    cast: [{name: couple, side: -0.1, dist: 5.4, to_dist: 4.2, ease: false}]
     lines:
       - "रास्ते में कंबल भारी लगा। भीतर से, लोहे के खनकने की आवाज़ आ रही थी।"
-  - scene: ghat
-    cam: left
+  - place: ghat.b
+    cam: right
     amb: river
-    sprites:
-      - {name: couple, x: 540, y: 1740, h: 560, depth: 0.6}
     lines:
       - "फिर भी उन्होंने उसे खोला नहीं। चुपचाप, गंगा में बहा दिया।"
-  - scene: village
+  - place: gaon.a
     cam: push
-    amb: birds
     bell: true
-    sprites:
-      - {name: soldier, x: 760, to: 700, y: 1700, h: 930, depth: 0.52}
-      - {name: couple, x: 330, y: 1700, h: 440, depth: 0.5}
+    cast: [{name: couple, side: -0.55, dist: 3.9}, {name: sainik, side: 0.75, to: 0.45, dist: 3.6, time: 2.2}]
     lines:
       - "ठीक एक महीने बाद, बेटा घर लौटा।"
-  - scene: warfront
-    cam: push
+  - place: morcha.b
+    cam: left
     amb: fire
-    sprites:
-      - {name: soldier, x: 540, y: 1720, h: 900, depth: 0.52, gain: 0.8}
     lines:
       - "उसने बताया, एक रात दुश्मन ने मुझे घेर लिया था। सारी रात गोलियाँ चलीं।"
+  - place: morcha.c
+    cam: push
+    amb: fire
+    cast: [{name: sainik, side: 0, dist: 2.6}]
+    lines:
       - "पर एक भी गोली, मुझे छू न सकी।"
-  - scene: diyas
+  - place: akash_ganga.a
     cam: up
-    amb: night
     lines:
       - "यह वही रात थी, जब बाबा उस कंबल में, कराह रहे थे।"
-  - scene: himalaya
-    take: wide
+  - place: sandhya_parvat
+    take: sit_bless
     cam: push
-    halo: 0.8
-    amb: wind
+    halo: 0.7
     lines:
       - "सच्चा गुरु, भक्त का दुख, अपने ऊपर ले लेता है।"
