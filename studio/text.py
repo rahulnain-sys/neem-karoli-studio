@@ -88,11 +88,13 @@ def hook(text, size=104):
 def brand(name, label):
     im, sh = Image.new("RGBA", (W, 110), (0, 0, 0, 0)), Image.new("RGBA", (W, 110), (0, 0, 0, 0))
     d, ds = ImageDraw.Draw(im), ImageDraw.Draw(sh)
-    f, g = font("bold", 34), font("body", 25)
+    f, g = font("bold", 34), font("body", 27)
+    half = max(width(name, f), width(label, g))/2+34          # soft dark plate keeps the AI label readable on any background
+    ds.rounded_rectangle((W/2-half, 2, W/2+half, 98 if label else 60), 30, fill=(20, 10, 4, 118))
     for dr, dy, a in ((ds, 2, 200), (d, 0, 225)):
         c = (0, 0, 0, a) if dr is ds else (255, 246, 228, a)
         dr.text(((W-width(name, f))/2, 4+dy), name, font=f, fill=c)
-        dr.text(((W-width(label, g))/2, 50+dy), label, font=g, fill=c if dr is ds else (255, 246, 228, 190))
+        dr.text(((W-width(label, g))/2, 50+dy), label, font=g, fill=c if dr is ds else (255, 246, 228, 240))
     return _finish(im, sh, 5)
 
 

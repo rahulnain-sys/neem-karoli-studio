@@ -1,6 +1,7 @@
 """Episode script (YAML) -> finished vertical video + cover + ready-to-paste post text."""
 import os, re, json, subprocess, time, zlib
 import multiprocessing as mp
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np, soundfile as sf, yaml, cv2
 from scipy.signal import resample_poly
 from . import voice, music, compose, actor, text
@@ -90,7 +91,8 @@ def groups(words):
     size = lambda c: sum(len(words[i][0])+1 for i in c)
     merged = []
     for c in clauses:                                   # "बेटा," or "राम," joins its neighbour
-        if merged and (len(c) == 1 or len(merged[-1]) == 1) and size(merged[-1])+size(c) <= 24:
+        closed = merged and re.search("[।?!॥]$", words[merged[-1][-1]][0])      # never glue a new sentence to the last one
+        if merged and not (closed and len(merged[-1]) > 1) and (len(c) == 1 or len(merged[-1]) == 1) and size(merged[-1])+size(c) <= 24:
             merged[-1] = merged[-1]+c
         else:
             merged.append(c)
@@ -110,19 +112,15 @@ def groups(words):
 # ------------------------------------------------------------------ timeline
 def build(ep):
     """Voice everything, align it, and lay shots, captions and lip tracks on a timeline."""
+    voice.prepare([ep])
+    spoken = voice.clips(ep)
     t = LEAD
     shots, caps, clips = [], [], []
     for si, s in enumerate(ep["shots"]):
         sh = dict(s, seed=zlib.crc32(f"{ep['id']}{si}".encode()) % 97, t0=t-(LEAD if si == 0 else XF/2+.05))
-        speech, runs = [], []
-        for ln in s["lines"]:                              # sentences by one speaker are voiced together: natural flow
-            who, txt = split_line(ln, ep)
-            if runs and runs[-1][0] == who:
-                runs[-1][1] += " "+txt
-            else:
-                runs.append([who, txt])
-        for who, txt in runs:
-            a = voice.speak(txt, who, s.get("mood"))
+        speech = []
+        for who, txt, mood in spoken[si]:
+            a = voice.speak(txt, who, mood)
             words, ph = voice.align(a, txt)
             clips.append((t, who, a))
             words = [(w, x+t, y+t) for w, x, y in words]
@@ -257,7 +255,7 @@ def workers():
         gb = os.sysconf("SC_AVPHYS_PAGES")*os.sysconf("SC_PAGE_SIZE")/1e9
     except (ValueError, OSError, AttributeError):
         gb = 8
-    return max(1, min(os.cpu_count() or 4, int(gb/1.3)))
+    return max(1, min(os.cpu_count() or 4, int(gb/1.6)))
 
 
 def ffmpeg():
@@ -278,7 +276,6 @@ def produce(path, outdir, preview=False):
     if not 40 <= tl["total"] <= 120:
         print(f"  ! length {tl['total']:.0f}s is outside 40s-2min; edit the script if you want it in range")
     print(f"  voice + lip-sync ready: {tl['total']:.1f}s, {len(tl['shots'])} shots ({time.time()-t0:.0f}s)", flush=True)
-    voice.release()
     wav = os.path.join(out, "_mix.wav")
     mix(tl, wav)
     tl.pop("clips")
@@ -292,8 +289,9 @@ def produce(path, outdir, preview=False):
            "-metadata", "comment=AI-generated animation and voice", tmp]
     ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     t1 = time.time()
-    with mp.get_context("spawn").Pool(workers(), _init, (tl,)) as pool:
-        for i, b in enumerate(pool.imap(_bytes, range(n), chunksize=10)):
+    # an executor (unlike Pool) raises if the system kills a worker, instead of waiting forever
+    with ProcessPoolExecutor(workers(), mp.get_context("spawn"), _init, (tl,)) as pool:
+        for i, b in enumerate(pool.map(_bytes, range(n), chunksize=10)):
             ff.stdin.write(b)
             if i % 150 == 0 and i:
                 r = (time.time()-t1)/i
@@ -321,7 +319,7 @@ def cover(tl, t, path):
     img = picture(tl, t)
     img = compose.blend_text(img, text.brand(CFG["channel"], ""), 190, .95)
     st = text.hook(tl["hook"], 124)
-    img = compose.blend_text(img, st, 1480-st.shape[0]/2)
+    img = compose.blend_text(img, st, 1610-st.shape[0]/2)
     cv2.imwrite(path, (np.clip(img, 0, 1)*255).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
 
 

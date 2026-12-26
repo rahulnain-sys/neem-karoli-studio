@@ -77,6 +77,28 @@ for i in range(part, T["n"], parts):
     eb = region(.62, -0.98, -0.5, -0.11, .60)
     json.dump(dict(mouth=mb, eyes=eb), open(f"{out}/p{i:02d}.json", "w"))
     last = f"{out}/p{i:02d}_{mouths[-1]}.webp" if len(mouths) > 1 else f"{out}/p{i:02d}.webp"
+    if "--patch-ears" in sys.argv:                 # refresh only the ears of an existing take
+        path = f"{out}/p{i:02d}.webp"
+        base = Image.open(path).convert("RGBA")
+        for sd in (-1, 1):
+            bpy.context.view_layer.update()
+            P = [world_to_camera_view(s, cam, b.head.matrix_world @ Vector((sd*a, c, e))) for a in (.70, .98) for c in (-.24, .34) for e in (-.47, .40)]
+            u, v = [p.x for p in P], [p.y for p in P]
+            cb = [int(max(0, min(u))*W), int(max(0, 1-max(v))*H), int(min(1, max(u))*W), int(min(1, 1-min(v))*H)]
+            shot(tmp+".webp", cb)
+            new = np.asarray(Image.open(tmp+".webp").convert("RGBA")).astype(float)
+            h, w = new.shape[:2]
+            ey, ex = np.minimum(np.arange(h), np.arange(h)[::-1]), np.minimum(np.arange(w), np.arange(w)[::-1])
+            k = np.clip(np.minimum.outer(ey, ex)/7, 0, 1)[..., None]
+            a = np.asarray(base.crop(cb)).astype(float)
+            aa, na = a[..., 3:]/255, new[..., 3:]/255       # mix premultiplied so the silhouette stays clean
+            al = aa*(1-k)+na*k
+            rgb = (a[..., :3]*aa*(1-k)+new[..., :3]*na*k)/np.maximum(al, 1e-4)
+            base.paste(Image.fromarray((np.concatenate([rgb, al*255], -1)+.5).clip(0, 255).astype(np.uint8)), cb[:2])
+        base.save(path, quality=93, method=5)
+        os.remove(tmp+".webp")
+        print(f"[{name}] ears {i+1}", flush=True)
+        continue
     if "--resume" in sys.argv and os.path.exists(last):
         continue                                   # pick up an interrupted render
     shot(f"{out}/p{i:02d}.webp")

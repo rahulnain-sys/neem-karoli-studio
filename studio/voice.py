@@ -5,7 +5,7 @@ Two engines:
   light    Kokoro (Apache-2.0). Small and quick, but plainly synthetic. For weak machines.
 Both voices were designed from a text description; they are nobody's real voice.
 """
-import os, re, sys, glob, hashlib, json, time, urllib.request
+import os, re, sys, hashlib, json, subprocess, urllib.request
 import numpy as np, soundfile as sf
 from scipy.signal import butter, sosfilt, fftconvolve, resample_poly
 from . import hindi
@@ -89,12 +89,34 @@ def _vox():
     return _m["vox"]
 
 
-def release():
-    """Free the speech model before the picture workers start."""
-    if _m:
-        _m.clear()
-        import gc
-        gc.collect()
+def clips(ep):
+    """(speaker, text, mood) for every clip an episode needs: neighbouring sentences by one speaker share a clip."""
+    from .pipeline import split_line
+    out = []
+    for s in ep["shots"]:
+        runs = []
+        for ln in s["lines"]:
+            who, txt = split_line(ln, ep)
+            if runs and runs[-1][0] == who:
+                runs[-1][1] += " "+txt
+            else:
+                runs.append([who, txt])
+        out.append([(w, t, s.get("mood")) for w, t in runs])
+    return out
+
+
+def prepare(eps):
+    """Voice everything still missing in a separate process. The speech model needs ~7 GB, which only comes back
+    to the picture workers when that process ends."""
+    todo = [c for ep in eps for shot in clips(ep) for c in shot if not os.path.exists(_path(*c))]
+    if not todo:
+        return
+    print(f"  speaking {len(todo)} new clips (about {max(1, round(len(todo)*.45))} min on 4 CPU cores)...", flush=True)
+    r = subprocess.run([sys.executable, "-m", "studio.voice"], input=json.dumps(todo), text=True, cwd=ROOT,
+                       stderr=subprocess.PIPE, env={**os.environ, "BABA_VOICE": engine()})
+    if r.returncode or any(not os.path.exists(_path(*c)) for c in todo):
+        raise SystemExit("Voice generation failed. The natural voice needs about 8 GB of free memory; "
+                         "close other programs, or set `voice: engine: light` in config.yaml.\n"+(r.stderr or "")[-600:])
 
 
 def _natural(text, role, mood):
@@ -155,12 +177,17 @@ def trim(a, pad=0.04):
     return a
 
 
+def _path(who, text, mood=None):
+    eng = engine()
+    ref = os.path.basename(reference(who)[0]) if eng == "natural" else {k: v for k, v in VOICES[who].items() if k != "age"}
+    key = hashlib.sha1(json.dumps([text, who, mood, eng, ref, 7], sort_keys=True).encode()).hexdigest()[:16]
+    return os.path.join(ROOT, ".cache", "tts", key+".flac")
+
+
 def speak(text, who, mood=None):
     """A run of sentences by one speaker -> mono float32 @48k, cached on disk."""
     eng = engine()
-    ref = reference(who)[0] if eng == "natural" else VOICES[who]
-    key = hashlib.sha1(json.dumps([text, who, mood, eng, os.path.basename(ref) if isinstance(ref, str) else ref, 7], sort_keys=True).encode()).hexdigest()[:16]
-    c = os.path.join(ROOT, ".cache", "tts", key+".flac")
+    c = _path(who, text, mood)
     if os.path.exists(c):
         return age(sf.read(c, dtype="float32")[0], who)
     say = text.replace("॥", "।").replace("—", ", ").replace("…", ", ")
@@ -275,3 +302,9 @@ def align(a, text, hop=0.01):
         W[o][1] = t0 if W[o][1] is None else W[o][1]
         W[o][2] = t1
     return W, P
+
+
+if __name__ == "__main__":                              # worker started by prepare()
+    from studio import voice as V                       # one shared module instance
+    for who_, text_, mood_ in json.load(sys.stdin):
+        V.speak(text_, who_, mood_)

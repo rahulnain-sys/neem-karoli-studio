@@ -62,6 +62,7 @@ def main():
         raise SystemExit("Nothing to make: add scripts to content/episodes, or pass an id to re-make one.")
     voice.ensure_models()
     day = os.path.join(a.out, datetime.date.today().isoformat())
+    voice.prepare([pipeline.load(p) for p in todo])       # one model load for the whole batch
     made = []
     for p in todo:
         made.append(pipeline.produce(p, day))
