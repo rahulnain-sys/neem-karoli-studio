@@ -3,7 +3,7 @@ import os, json, functools
 import numpy as np, cv2
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LOOP = 5.6                       # seconds for one idle/gesture loop
+LOOP = 7.0                       # seconds for one idle/gesture loop
 
 
 def load_rgba(p):
@@ -54,7 +54,7 @@ class Take:
         self.n = self.meta["n"]
         self.w, self.h = self.meta["size"]
 
-    @functools.lru_cache(160)
+    @functools.lru_cache(200)
     def _u8(self, i, tag):                      # kept as bytes: many workers share one machine
         a = load_rgba(os.path.join(self.d, f"p{i:02d}{'_'+tag if tag else ''}.webp"))
         return (a*255+.5).astype(np.uint8)
@@ -83,7 +83,7 @@ class Take:
             return self.img(i)[y0:y1, x0:x1]
         return self.img(i, tag)
 
-    def face(self, i, m1, m2, k, blink):
+    def face(self, i, m1, m2, k, blink, brow=0.0):
         out = self.img(i).copy()
         if m1 not in self.meta["mouths"]:
             m1 = "rest"
@@ -93,7 +93,11 @@ class Take:
             a, b = self._crop(i, m1, "mouth"), self._crop(i, m2, "mouth")
             c = a if m1 == m2 or k < .04 else (b if k > .96 else morph(a, b, flow(a, b), k))
             self._paste(out, c, self.box(i)["mouth"])
-        if blink > .02:
+        if brow > .03 and blink <= .02 and "up" in self.meta["blinks"]:
+            a = self._crop(i, "rest", "eyes")
+            u = self.img(i, "up")
+            self._paste(out, morph(a, u, flow(a, u), brow), self.box(i)["eyes"])
+        if blink > .02 and "closed" in self.meta["blinks"]:
             a = self._crop(i, "rest", "eyes")
             h, c = self.img(i, "half"), self.img(i, "closed")
             e = a*(1-blink*2)+h*blink*2 if blink < .5 else h*(2-blink*2)+c*(blink*2-1)
@@ -106,14 +110,29 @@ class Take:
         m = feather(y1-y0, x1-x0)
         out[y0:y1, x0:x1] = out[y0:y1, x0:x1]*(1-m)+c*m
 
-    def frame(self, t, mouth=("rest", "rest", 0.0), blink=0.0):
+    def frame(self, t, mouth=("rest", "rest", 0.0), blink=0.0, brow=0.0, nod=None):
         """Premultiplied RGBA float frame at time t (seconds)."""
-        p = (t/LOOP % 1)*self.n
+        p = float(t/LOOP % 1)*self.n
         i, f = int(p) % self.n, p-int(p)
-        a = self.face(i, *mouth, blink)
-        if f < .01:
-            return a
-        return morph(a, self.face((i+1) % self.n, *mouth, blink), self.pose_flow(i), f, crisp=.29)
+        a = self.face(i, *mouth, blink, brow)
+        if f >= .01:
+            a = morph(a, self.face((i+1) % self.n, *mouth, blink, brow), self.pose_flow(i), f, crisp=.29)
+        return a if nod is None else self.nod(a, self.box(i)["mouth"], *nod)
+
+    def nod(self, img, box, dy, dx, deg):
+        """Small speech-driven head movement: a rigid move of the head that melts into the shoulders."""
+        x0, y0, x1, y1 = box
+        w = x1-x0
+        cx, neck = (x0+x1)/2, y1-.04*(y1-y0)
+        X, Y = grid(self.h, self.w)
+        q = np.clip((neck+.16*w-Y)/(.34*w), 0, 1)
+        side = np.clip(1.25-np.abs(X-cx)/(1.02*w), 0, 1)
+        m = q*q*(3-2*q)*np.clip(side*3, 0, 1)
+        c, s = np.cos(np.radians(deg))-1, np.sin(np.radians(deg))
+        rx, ry = X-cx, Y-neck
+        mx = X-m*(rx*c-ry*s+dx*w)
+        my = Y-m*(rx*s+ry*c+dy*w)
+        return np.clip(cv2.remap(img, mx.astype(np.float32), my.astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0, 1)
 
 
 def mouth_track(phones, dur, fps, energy=None):
@@ -136,8 +155,13 @@ def mouth_track(phones, dur, fps, energy=None):
         if energy is not None:                     # quiet audio closes the mouth, loud opens it
             e = energy[min(i, len(energy)-1)]
             w[0] += max(0, .30-e)*2.0
-            if e > .75:
-                w[4] += .30*(w[3]+w[2])
+            up = float(np.clip((e-.30)*1.8, 0, .85))   # the moustache hides small shapes, so louder syllables open wider
+            for small, big in ((2, 3), (5, 6), (7, 8)):
+                w[big] += up*w[small]
+                w[small] *= 1-up
+            if e > .70:
+                w[4] += .45*w[3]
+                w[3] *= .60
         o = np.argsort(-w)[:2]
         out.append((names[o[0]], names[o[1]], float(w[o[1]]/(w[o[0]]+w[o[1]]+1e-9))))
     return out
@@ -155,3 +179,22 @@ def blink_track(n, fps, seed=0, closed=False):
         b[i:i+6] = shape
         t += rng.uniform(2.2, 4.8)
     return b
+
+
+def gesture_track(energy, n, fps, seed=0):
+    """Per-frame (nod dy, dx, roll) and eyebrow lift from the loudness of the speech, so the body talks too."""
+    rng = np.random.default_rng(seed)
+    e = np.zeros(n)
+    m = min(n, len(energy))
+    e[:m] = np.clip(energy[:m], 0, 1.1)
+    sm = lambda x, s: np.convolve(np.pad(x, 3*s, mode="edge"), np.exp(-.5*(np.arange(-3*s, 3*s+1)/s)**2)/(s*2.5066), "valid")
+    fast, slow = sm(e, 3), sm(e, 14)
+    talk = np.clip(slow*2, 0, 1)
+    t = np.arange(n)/fps
+    a, b, c = rng.uniform(0, 6.28, 3)
+    dy = .034*(fast-slow)+.006*np.sin(1.1*t+a)
+    dx = talk*.010*np.sin(1.7*t+b)+.004*np.sin(.6*t+c)
+    roll = talk*1.3*np.sin(1.25*t+c)+.5*np.sin(.5*t+a)
+    em = np.clip((fast-slow-.10)*3.2, 0, 1)
+    brow = sm(np.clip(sm(em, 5)*2.2, 0, 1), 3)
+    return np.stack([dy, dx, roll], 1), brow

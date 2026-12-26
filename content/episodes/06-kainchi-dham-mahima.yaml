@@ -9,49 +9,64 @@ description: |
 hashtags: [KainchiDhamMela, Nainital, Uttarakhand]
 shots:
   - scene: himalaya
+    take: back
     cam: up
     amb: wind
     lines:
-      - "उत्तराखंड के पहाड़ों में, एक ऐसी जगह है, जहाँ पहुँचते ही मन शांत हो जाता है।"
-  - scene: river
+      - "उत्तराखंड के पहाड़ों में, एक ऐसी जगह है, जहाँ पहुँचते ही, मन शांत हो जाता है।"
+  - scene: kainchi
     cam: push
     amb: river
     lines:
       - "नैनीताल के पास, जहाँ सड़क कैंची की तरह मुड़ती है, वहीं एक छोटी सी नदी बहती है।"
-  - scene: river
+  - scene: kainchi
     take: close
     cam: push
     amb: river
     bell: true
     lines:
       - "बाबा यहाँ आए, और ठहर गए।"
+  - scene: waterfall
+    cam: up
+    amb: river
+    lines:
       - "भक्त बताते हैं, कि यहाँ पहले भी साधु, तप और यज्ञ किया करते थे।"
+  - scene: gate
+    cam: push
+    amb: birds
+    sprites:
+      - {name: villagers, x: 540, y: 1700, h: 700, depth: 0.52}
+    lines:
+      - "भक्त जुटते गए, और जंगल के बीच, मंदिर खड़ा हो गया।"
   - scene: temple
     cam: up
     amb: birds
-    sprites:
-      - {name: villagers, x: 540, y: 1700, h: 600, depth: 0.52}
+    bell: true
     lines:
-      - "भक्त जुटते गए, और जंगल के बीच, मंदिर खड़ा हो गया।"
       - "पंद्रह जून, उन्नीस सौ चौंसठ को, यहाँ हनुमान जी की स्थापना हुई।"
   - scene: kitchen
     cam: push
     amb: fire
     sprites:
-      - {name: cook, x: 215, y: 1640, h: 800, depth: 0.5}
+      - {name: cook, x: 215, y: 1670, h: 900, depth: 0.5}
     lines:
       - "तब से हर साल, पंद्रह जून को, यहाँ विशाल मेला लगता है।"
       - "लाखों भक्त आते हैं, और मालपुए का प्रसाद पाते हैं।"
   - scene: temple
-    take: close
+    take: wide
     cam: push
-    halo: 0.7
+    halo: 0.5
     amb: birds
     lines:
       - "और यहाँ आज भी, बाबा की वही सीख गूँजती है।"
+  - scene: temple
+    take: close_r
+    cam: push
+    amb: birds
+    lines:
       - baba: "सबसे प्रेम करो। सबकी सेवा करो। भगवान को याद रखो।"
-  - scene: diyas
-    cam: up
-    amb: night
+  - scene: pond
+    cam: push
+    amb: birds
     lines:
       - "कैंची धाम केवल एक मंदिर नहीं। यह वह जगह है, जहाँ विश्वास, घर लौट आता है।"

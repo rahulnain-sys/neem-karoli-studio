@@ -6,6 +6,10 @@ label_story: "भक्तों में प्रचलित कथा  • 
 label_gyan: "बाबा की शिक्षाओं से प्रेरित  •  AI एनिमेशन"
 disclosure: "🎬 यह वीडियो AI एनिमेशन और AI आवाज़ से बना है। यह श्रद्धा से प्रेरित प्रस्तुति है, बाबा की असली आवाज़ या फ़ुटेज नहीं।"
 hashtags: [NeemKaroliBaba, नीमकरौलीबाबा, KainchiDham, JaiShriRam, Hanumanji, Bhakti, HindiReels]
+voice:
+  engine: natural       # natural (human-like, 5 GB model) | light (small, robotic)
+  baba: baba_c          # baba_a | baba_b | baba_c      (samples in assets/voices)
+  narrator: narrator_a  # narrator_a | narrator_b (woman) | narrator_c
 videos_per_run: 3
 music_volume: 1.0
 workers: 0          # 0 = automatic

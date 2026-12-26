@@ -51,7 +51,15 @@ class Scripts(unittest.TestCase):
         bad = dict(title="x", type="gyan", hook="x", description="x",
                    shots=[dict(scene="moon", take="side", lines=["सन 1964 में"])])
         msg = " ".join(pipeline.validate(bad))
-        for k in ("moon", "Devanagari", "lip-sync"):
+        for k in ("moon", "Devanagari", "on screen"):
+            self.assertIn(k, msg)
+
+    def test_gyan_shows_only_baba(self):
+        bad = dict(title="x", type="gyan", hook="x", description="x",
+                   shots=[dict(scene="veranda", lines=["राम"]), dict(scene="veranda", take="mid", sprites=[dict(name="cook", h=9)], lines=["राम"]),
+                          dict(scene="river", take="wide", lines=["राम"])])
+        msg = " ".join(pipeline.validate(bad))
+        for k in ("shot 1: Baba must be on screen", "shot 2: a gyan video shows only Baba", "shot 3: river has water in front"):
             self.assertIn(k, msg)
 
     def test_caption_groups_cover_every_word_once(self):

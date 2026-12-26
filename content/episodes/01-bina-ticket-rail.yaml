@@ -13,49 +13,60 @@ shots:
     cam: right
     amb: train
     sprites:
-      - {name: train, x: 1500, to: 560, y: 1262, h: 330, depth: 0.28, ease: false}
+      - {name: train, x: 1500, y: 1262, h: 330, depth: 0.28, to: 560, ease: false}
     lines:
       - "एक साधु को रेलगाड़ी से उतार दिया गया।"
       - "और फिर, वह रेल एक इंच भी आगे नहीं बढ़ी!"
+  - scene: village
+    take: back
+    cam: push
+    amb: birds
+    lines:
+      - "बात बहुत पुरानी है। युवा बाबा, गाँव गाँव घूमा करते थे।"
   - scene: railway
     cam: push
     fx: [dust, birds]
     sprites:
       - {name: train, x: 560, y: 1262, h: 330, depth: 0.28}
-      - {name: ticket, x: 800, y: 1660, h: 830, depth: 0.5}
+      - {name: ticket, x: 780, y: 1690, h: 930, depth: 0.5}
     lines:
-      - "बात बहुत पुरानी है। युवा बाबा बिना टिकट, पहले दर्जे के डिब्बे में बैठे थे।"
-      - "टिकट बाबू आए, और नीब करौरी गाँव के पास, उन्हें गाड़ी से उतार दिया।"
+      - "एक दिन, वे बिना टिकट, पहले दर्जे के डिब्बे में बैठ गए।"
+      - "टिकट बाबू ने, नीब करौरी गाँव के पास, उन्हें उतार दिया।"
   - scene: railway
-    take: mid
+    take: wide
     cam: push
+    mirror: true
     amb: birds
     bell: true
     eyes: closed
     lines:
-      - "बाबा कुछ नहीं बोले। मुस्कुराए, और एक पेड़ के नीचे शांत बैठ गए।"
+      - "बाबा कुछ नहीं बोले। मुस्कुराए, और पेड़ के नीचे, शांत बैठ गए।"
   - scene: railway
     cam: left
-    mirror: true
     amb: fire
     sprites:
       - {name: train, x: 520, y: 1262, h: 330, depth: 0.28}
-      - {name: villagers, x: 600, y: 1680, h: 640, depth: 0.52}
+      - {name: villagers, x: 560, y: 1700, h: 720, depth: 0.52}
     lines:
-      - "गार्ड ने झंडी दिखाई। सीटी बजी। लेकिन रेल हिली ही नहीं।"
-      - "इंजन जाँचा गया। सब कुछ ठीक था। फिर भी, पहिये जैसे ज़मीन से जुड़ गए।"
+      - "गार्ड ने झंडी दिखाई। सीटी बजी। लेकिन रेल, हिली ही नहीं।"
+      - "इंजन जाँचा गया। सब ठीक था। फिर भी, पहिये जैसे ज़मीन से जुड़ गए।"
   - scene: railway
     take: side
     cam: push
     lines:
-      - "तब किसी ने कहा, उस साधु को वापस बुलाओ। शायद वही इसका कारण हैं।"
-      - "अफ़सर हाथ जोड़कर बाबा के पास पहुँचे।"
+      - "तब किसी ने कहा, उस साधु को वापस बुलाओ।"
+      - "अफ़सर हाथ जोड़कर, बाबा के पास पहुँचे।"
   - scene: railway
     take: close
     cam: push
     amb: birds
     lines:
-      - baba: "ठीक है, चलूँगा। पर मेरी दो शर्तें हैं।"
+      - baba: "ठीक है, चलूँगा। पर मेरी, दो शर्तें हैं।"
+  - scene: railway
+    take: mid
+    cam: push
+    amb: birds
+    lines:
       - baba: "इस गाँव में स्टेशन बनाओ। लोग मीलों पैदल चलते हैं।"
       - baba: "और आगे से, किसी साधु का अपमान मत करना।"
   - scene: railway
@@ -63,20 +74,20 @@ shots:
     amb: train
     bell: true
     sprites:
-      - {name: train, x: 620, to: -760, y: 1262, h: 330, depth: 0.28, delay: 1.6}
-      - {name: villagers, x: 700, y: 1690, h: 600, depth: 0.52}
+      - {name: train, x: 620, y: 1262, h: 330, depth: 0.28, to: -760, delay: 1.4}
+      - {name: villagers, x: 640, y: 1710, h: 680, depth: 0.52}
     lines:
       - "शर्तें मान ली गईं। बाबा डिब्बे में बैठे, और रेल चल पड़ी!"
-      - "बाद में वहाँ स्टेशन भी बना।"
-  - scene: temple
-    take: mid
+      - "बाद में, वहाँ स्टेशन भी बना।"
+  - scene: gate
+    take: stand
     cam: push
-    halo: 0.7
+    halo: 0.6
     amb: birds
     lines:
       - "और उसी गाँव के नाम से, दुनिया ने उन्हें जाना। नीम करौली बाबा।"
-  - scene: diyas
+  - scene: ghat
     cam: up
-    amb: night
+    amb: river
     lines:
       - "जो सबका भला सोचता है, उसके लिए, पूरी सृष्टि रुक जाती है।"

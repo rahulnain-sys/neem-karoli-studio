@@ -9,17 +9,19 @@ description: |
   अपने घर के किसी भूखे को आज भोजन ज़रूर कराइए 🙏
 hashtags: [Bhandara, BabaKiKatha, KainchiDhamMela]
 shots:
-  - scene: temple
-    cam: up
+  - scene: gate
+    cam: push
     amb: birds
+    sprites:
+      - {name: villagers, x: 540, y: 1700, h: 700, depth: 0.52}
     lines:
       - "कैंची धाम में, भंडारा चल रहा था।"
-      - "हज़ारों भक्त प्रसाद की राह देख रहे थे।"
+      - "हज़ारों भक्त, प्रसाद की राह देख रहे थे।"
   - scene: kitchen
     cam: push
     amb: fire
     sprites:
-      - {name: cook, x: 215, y: 1640, h: 800, depth: 0.5}
+      - {name: cook, x: 215, y: 1670, h: 900, depth: 0.5}
     lines:
       - "कड़ाही चढ़ी थी, पूरियाँ बन रही थीं। तभी रसोइये के हाथ रुक गए।"
       - "घी ख़त्म हो चुका था।"
@@ -27,7 +29,7 @@ shots:
     take: side
     cam: push
     sprites:
-      - {name: cook, x: 170, y: 1700, h: 830, depth: 0.52}
+      - {name: cook, x: 150, y: 1720, h: 920, depth: 0.52}
     lines:
       - "घबराया हुआ सेवक, दौड़कर बाबा के पास पहुँचा।"
       - "बाबा, अब क्या होगा?"
@@ -36,12 +38,21 @@ shots:
     cam: push
     lines:
       - baba: "अरे, घबराता क्यों है?"
+  - scene: ashram
+    take: mid
+    cam: push
+    lines:
       - baba: "नीचे नदी बह रही है ना? जा, वहाँ से दो कनस्तर पानी भर ला।"
-  - scene: river
+  - scene: kainchi
     cam: push
     amb: river
     lines:
-      - "सेवक हैरान था। पर गुरु की आज्ञा थी। वह नदी से पानी भर लाया।"
+      - "सेवक हैरान था। पर गुरु की आज्ञा थी।"
+  - scene: rapids
+    cam: right
+    amb: river
+    lines:
+      - "वह नदी से, पानी भर लाया।"
   - scene: kitchen
     cam: pull
     amb: fire
@@ -50,17 +61,22 @@ shots:
       - "जैसे ही वह पानी कड़ाही में गिरा, सब देखते रह गए।"
       - "पानी, घी बन चुका था! पूरियाँ तली गईं, और सबने भरपेट प्रसाद पाया।"
   - scene: banyan
-    take: mid
+    take: wide
     cam: push
     amb: birds
     sprites:
-      - {name: devotees, x: 540, y: 1985, h: 470, depth: 0.85}
+      - {name: devotees, x: 540, y: 1990, h: 480, depth: 0.85}
     lines:
       - "अगले दिन जब नया घी आया, तो बाबा ने कहा।"
+  - scene: banyan
+    take: close_r
+    cam: push
+    amb: birds
+    lines:
       - baba: "जितना लिया था, उतना घी, नदी को लौटा दो। उधार कभी मत रखना।"
-  - scene: river
+  - scene: waterfall
     cam: up
     amb: river
     bell: true
     lines:
-      - "जहाँ सेवा सच्ची हो, वहाँ कमी कभी नहीं रहती।"
+      - "जहाँ सेवा सच्ची हो, वहाँ कमी, कभी नहीं रहती।"

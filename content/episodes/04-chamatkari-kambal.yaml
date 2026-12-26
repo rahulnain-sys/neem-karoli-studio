@@ -9,50 +9,79 @@ description: |
   अंत तक ज़रूर देखें 🙏
 hashtags: [BabaKaKambal, BabaKiKatha, Miracle]
 shots:
+  - scene: warfront
+    cam: right
+    amb: fire
+    lines:
+      - "दूर बर्मा में, भयंकर जंग चल रही थी।"
   - scene: hut
     cam: push
     amb: night
+    sprites:
+      - {name: couple, x: 540, y: 1690, h: 620, depth: 0.52}
     lines:
-      - "फतेहगढ़ में एक बूढ़ा जोड़ा रहता था। उनका इकलौता बेटा, दूर बर्मा की जंग में था।"
+      - "और इधर, फतेहगढ़ में, एक बूढ़ा जोड़ा, अपने इकलौते बेटे की राह देख रहा था। बेटा, उसी जंग में था।"
   - scene: hut
-    take: mid
+    take: stand
     cam: push
     amb: night
     bell: true
     lines:
       - "एक रात, अचानक बाबा उनके घर आए।"
+  - scene: hut
+    take: close
+    cam: push
+    amb: night
+    lines:
       - baba: "आज रात, मैं यहीं रुकूँगा।"
   - scene: hut
+    take: wide
     cam: left
     amb: night
-    sprites:
-      - {name: couple, x: 540, y: 1680, h: 640, depth: 0.52}
+    eyes: closed
     lines:
-      - "घर में बस एक खाट थी, और एक कंबल। दोनों ने वही बाबा को दे दिया।"
-      - "पर बाबा सारी रात कराहते रहे। जैसे कोई उन्हें मार रहा हो।"
-  - scene: banyan
-    take: close
+      - "घर में बस एक खाट थी, और एक कंबल। दोनों ने वही, बाबा को दे दिया।"
+      - "पर बाबा, सारी रात कराहते रहे। जैसे कोई उन्हें मार रहा हो।"
+  - scene: village
+    take: close_r
     cam: push
     amb: birds
     lines:
       - "सुबह बाबा ने कंबल लपेटकर, उन्हें दे दिया।"
       - baba: "इसे खोलना मत। सीधे गंगा में बहा दो।"
+  - scene: village
+    take: mid
+    cam: push
+    amb: birds
+    lines:
       - baba: "चिंता मत करो। तुम्हारा बेटा, एक महीने में लौट आएगा।"
   - scene: river
     cam: push
     amb: river
     lines:
       - "रास्ते में कंबल भारी लगा। भीतर से, लोहे के खनकने की आवाज़ आ रही थी।"
+  - scene: ghat
+    cam: left
+    amb: river
+    sprites:
+      - {name: couple, x: 540, y: 1740, h: 560, depth: 0.6}
+    lines:
       - "फिर भी उन्होंने उसे खोला नहीं। चुपचाप, गंगा में बहा दिया।"
-  - scene: hut
+  - scene: village
     cam: push
-    amb: night
+    amb: birds
     bell: true
     sprites:
-      - {name: soldier, x: 760, to: 700, y: 1690, h: 830, depth: 0.52}
-      - {name: couple, x: 330, y: 1680, h: 430, depth: 0.5}
+      - {name: soldier, x: 760, to: 700, y: 1700, h: 930, depth: 0.52}
+      - {name: couple, x: 330, y: 1700, h: 440, depth: 0.5}
     lines:
       - "ठीक एक महीने बाद, बेटा घर लौटा।"
+  - scene: warfront
+    cam: push
+    amb: fire
+    sprites:
+      - {name: soldier, x: 540, y: 1720, h: 900, depth: 0.52, gain: 0.8}
+    lines:
       - "उसने बताया, एक रात दुश्मन ने मुझे घेर लिया था। सारी रात गोलियाँ चलीं।"
       - "पर एक भी गोली, मुझे छू न सकी।"
   - scene: diyas
@@ -61,9 +90,9 @@ shots:
     lines:
       - "यह वही रात थी, जब बाबा उस कंबल में, कराह रहे थे।"
   - scene: himalaya
-    take: mid
+    take: wide
     cam: push
-    halo: 0.9
+    halo: 0.8
     amb: wind
     lines:
       - "सच्चा गुरु, भक्त का दुख, अपने ऊपर ले लेता है।"

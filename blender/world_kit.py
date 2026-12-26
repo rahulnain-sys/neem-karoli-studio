@@ -2,6 +2,7 @@
 import bpy, numpy as np
 from mathutils import Vector
 from sdf import Grid, union, cut, smoothstep, rot
+import baba
 from baba import make_mesh, mat, add_bump, use_vcol, set_vcol, hair
 
 
@@ -118,7 +119,7 @@ def haze(m, color, start, end, amount=0.9):
     return m
 
 
-def sky(top, horizon, strength=1.0, stars=False, sun=None, glow=(1, .7, .4)):
+def sky(top, horizon, strength=1.0, stars=False, sun=None, glow=(1, .7, .4), clouds=0.0, ccol=(1, .95, .9), cseed=0.0):
     """Gradient sky with optional stars and sun glow (direction vector)."""
     nt = bpy.context.scene.world.node_tree
     nt.nodes.clear()
@@ -147,10 +148,12 @@ def sky(top, horizon, strength=1.0, stars=False, sun=None, glow=(1, .7, .4)):
         L(tc.outputs["Generated"], d.inputs[0])
         r2 = N("ShaderNodeValToRGB")
         q = r2.color_ramp.elements
-        q[0].position, q[0].color = 0.80, (0, 0, 0, 1)
+        q[0].position, q[0].color = 0.86, (0, 0, 0, 1)
         q[1].position, q[1].color = 1.0, (*[g*1.6 for g in glow], 1)
-        x = q.new(0.95)
-        x.color = (*[g*0.35 for g in glow], 1)
+        x = q.new(0.965)
+        x.color = (*[g*0.22 for g in glow], 1)
+        x2 = q.new(0.9975)
+        x2.color = (*[g*0.75 for g in glow], 1)
         L(d.outputs["Value"], r2.inputs[0])
         add(r2.outputs[0])
     if stars:
@@ -163,6 +166,36 @@ def sky(top, horizon, strength=1.0, stars=False, sun=None, glow=(1, .7, .4)):
         L(tc.outputs["Generated"], v.inputs["Vector"])
         L(v.outputs["Distance"], r3.inputs[0])
         add(r3.outputs[0])
+    if clouds:
+        # project the view ray on a flat cloud deck so clouds shrink toward the horizon
+        dv, cb = N("ShaderNodeVectorMath"), N("ShaderNodeCombineXYZ")
+        mz = N("ShaderNodeMath")
+        mz.operation, mz.inputs[1].default_value = "ADD", 0.10
+        L(sp.outputs["Z"], mz.inputs[0])
+        for q in ("X", "Y", "Z"):
+            L(mz.outputs[0], cb.inputs[q])
+        dv.operation = "DIVIDE"
+        L(tc.outputs["Generated"], dv.inputs[0]), L(cb.outputs[0], dv.inputs[1])
+        mp = N("ShaderNodeMapping")
+        mp.inputs["Location"].default_value = (cseed, cseed*1.7, 0)
+        mp.inputs["Scale"].default_value = (.55, .8, 0)
+        L(dv.outputs[0], mp.inputs[0])
+        nz, rm, fade, mul = N("ShaderNodeTexNoise"), N("ShaderNodeValToRGB"), N("ShaderNodeMapRange"), N("ShaderNodeMath")
+        nz.inputs["Scale"].default_value, nz.inputs["Detail"].default_value, nz.inputs["Roughness"].default_value = 1.25, 9, .56
+        L(mp.outputs[0], nz.inputs["Vector"]), L(nz.outputs[0], rm.inputs[0])
+        rm.color_ramp.elements[0].position, rm.color_ramp.elements[1].position = .47, .70
+        fade.inputs["From Min"].default_value, fade.inputs["From Max"].default_value = .01, .16
+        L(sp.outputs["Z"], fade.inputs["Value"])
+        mul.operation = "MULTIPLY"
+        L(rm.outputs[0], mul.inputs[0]), L(fade.outputs[0], mul.inputs[1])
+        m2 = N("ShaderNodeMath")
+        m2.operation, m2.inputs[1].default_value = "MULTIPLY", clouds
+        L(mul.outputs[0], m2.inputs[0])
+        cm = N("ShaderNodeMix")
+        cm.data_type = "RGBA"
+        cm.inputs["B"].default_value = (*ccol, 1)
+        L(m2.outputs[0], cm.inputs["Factor"]), L(col, cm.inputs["A"])
+        col = cm.outputs["Result"]
     bg, o = N("ShaderNodeBackground"), N("ShaderNodeOutputWorld")
     bg.inputs[1].default_value = strength
     L(col, bg.inputs[0])
@@ -252,7 +285,7 @@ def big_tree(loc, h=9.0, spread=5.0, leaf=(0.075, 0.17, 0.025), seed=0, per=1500
         tips += [q, mid*.4+q*.6+[0, 0, .8], q+rng.normal(size=3)*.9]
     o = make_mesh("trunk", *g.mesh(d), bark)
     tips.append(np.array([0, 0, h*.92]))
-    l = leaf_cloud(tips, rng.uniform(1.1, 1.9, len(tips))*spread/5, leaf_mat(leaf), per, lsize, seed)
+    l = leaf_cloud(tips, rng.uniform(1.1, 1.9, len(tips))*spread/5, leaf_mat(leaf), int(per*2.4), lsize*.62, seed)
     o.location = l.location = loc
     return o, l
 
@@ -288,92 +321,102 @@ def rock(seed, m, sub=.10):
 
 
 # ------------------------------------------------------------------ people (story extras)
-def person(robe, skin=(0.33, 0.165, 0.085), hairc=(0.02, 0.015, 0.012), kind="man", turban=None, seated=True,
-           namaste=False, cap=None, legs=False):
-    """Simple stylised villager in the same sculpted style. Facing -Y. Seated height ~3.4."""
-    g = Grid((-1.9, -2.1, -.1), (1.9, 1.5, 6.4), 0.05)
+def person(robe, look="man", turban=None, seated=True, namaste=False, cap=None, legs=False, shawl=None, pallu=False, gaze=(0, 0)):
+    """Supporting cast. Head and hands come from the same sculpt as Baba, so everyone belongs to one film."""
+    g = Grid((-1.9, -2.1, -.1), (1.9, 1.5, 5.2), 0.045)
     up = 0 if seated else 2.4
     if seated:
-        d = union(g.ellipsoid((0, .1, 1.05), (.80, .62, 1.05)), g.ellipsoid((0, -.35, .35), (1.45, 1.0, .42)), .35)
+        d = union(g.ellipsoid((0, .1, 1.05), (.78, .60, 1.05)), g.ellipsoid((0, -.35, .35), (1.42, 1.0, .40)), .35)
+    elif legs:
+        d = union(g.ellipsoid((0, .0, 3.4), (.80, .52, .95)), g.capsule((0, 0, 2.55), (0, 0, 3.0), .64, .54), .25)
+        d = np.maximum(d, 2.05-g.z)
+        for s in (1, -1):
+            d = union(d, g.capsule((s*.36, 0, .22), (s*.34, 0, 2.3), .26, .35), .06)
     else:
-        if legs:                                           # uniform: trousers, tunic, belt
-            d = union(g.ellipsoid((0, .0, 3.4), (.80, .55, .95)), g.capsule((0, 0, 2.55), (0, 0, 3.0), .66, .55), .25)
-            d = np.maximum(d, 2.05+.0*g.x-g.z)
-            for s in (1, -1):
-                d = union(d, g.capsule((s*.36, 0, .22), (s*.34, 0, 2.3), .27, .36), .06)
-        else:                                              # dhoti / sari: flared pleated hem
-            a = np.arctan2(g.y, g.x)
-            d = g.capsule((0, 0, .1), (0, 0, 3.0), .98, .50)+.035*np.sin(a*11)*smoothstep(2.8, .5, g.z)
-            d = np.maximum(d, .16-g.z)
-            d = union(d, g.ellipsoid((0, .0, 3.4), (.80, .55, .8)), .3)
-    d = union(d, g.ellipsoid((0, .05, 1.78+up), (.90, .50, .42)), .25)
+        a = np.arctan2(g.y, g.x)
+        d = g.capsule((0, 0, .1), (0, 0, 3.0), .94, .50)+.045*np.sin(a*11+.8*np.sin(g.z*2))*smoothstep(2.9, .4, g.z)
+        d = np.maximum(d, .16-g.z)
+        d = union(d, g.ellipsoid((0, .0, 3.4), (.78, .52, .8)), .3)
+    d = union(d, g.ellipsoid((0, .06, 1.80+up), (.88, .46, .36)), .25)
+    d = union(d, g.capsule((0, .06, 1.9+up), (0, .04, 2.18+up), .30, .27), .12)
+    hands = []
     for s in (1, -1):
-        sh = (s*.82, .05, 1.72+up)
+        sh = (s*.80, .05, 1.72+up)
         if namaste:
-            d = union(d, g.path([sh, (s*.95, -.45, 1.02+up), (s*.20, -.95, 1.38+up)], [.25, .23, .17], .08), .12)
+            wr = np.array((s*.13, -.90, 1.18+up))
+            d = union(d, g.path([sh, (s*.98, -.38, .98+up), wr], [.25, .22, .155], .08), .10)
+            hands.append((s, np.array((s*.070, -.95, 1.24+up)), (-.10, 0, -s*np.pi/2)))
         else:
-            d = union(d, g.path([sh, (s*1.05, -.15, .95+up), (s*.72, -.75, .62+up)], [.25, .23, .17], .08), .12)
-    d = d+0.014*np.sin(9*g.x+4*g.z)*np.sin(3*g.z+1.0)
-    cl = mat("cloth", robe, .9, Sheen_Weight=.4)
-    add_bump(cl, 14, .3, 6, .03)
-    parts = [make_mesh("robe", *g.mesh(d), cl)]
-    sk = mat("pskin", skin, .5, Subsurface_Weight=.12, Subsurface_Scale=.06)
-    hz = 2.85+up
-    d = g.ellipsoid((0, -.02, hz), (.56, .60, .68))
-    d = union(d, g.ellipsoid((0, -.16, hz-.32), (.44, .45, .42)), .18)
-    d = union(d, g.ellipsoid((0, -.66, hz-.12), (.10, .13, .13)), .09)
-    d = union(d, g.capsule((0, .05, hz-.4), (0, .08, hz-1.1), .27), .1)
-    for s in (1, -1):
-        d = union(d, g.ellipsoid((s*.57, 0, hz-.06), (.07, .13, .18)), .05)
-        d = cut(d, g.sphere((s*.22, -.66, hz+.05), .10), .10)
-        if namaste:
-            d = union(d, g.capsule((s*.05, -1.02, 1.36+up), (s*.03, -1.06, 1.95+up), .085, .05), .03)
-        else:
-            d = union(d, g.sphere((s*.68, -.86, .58+up), .16), .05)
-    parts.append(make_mesh("pskin", *g.mesh(d), sk))
-    blk = mat("dark", (.015, .010, .008), .25)
+            wr = np.array((s*.66, -.72, .72+up))
+            d = union(d, g.path([sh, (s*1.05, -.15, .98+up), wr], [.25, .22, .155], .08), .10)
+            hands.append((s, wr, (np.radians(120), 0, s*.5)))
+    fold = .020*np.sin(7*g.x+4*g.z+2*np.sin(2.2*g.z))+.014*np.sin(13*(g.x*.6-g.z*.8)+2*np.sin(3*g.x))
+    d = d+fold
+    cl = mat("cloth", robe, .92, Sheen_Weight=.4)
+    add_bump(cl, 42, .22, 6, .012)
+    body = make_mesh("robe", *g.mesh(d), cl)
+    sm = body.modifiers.new("s", "SMOOTH")
+    sm.iterations = 2
+    parts = [body]
+    hz = 2.92+up
+    H = baba.Baba(0.021, .42, look=look, body=False)
+    H.set_mouth("rest")
+    for k in H.face.data.shape_keys.key_blocks[1:]:
+        k.value = .30 if k.name == "smile" else 0.0        # relaxed, faint smile
+    H.set_eyes(0, look=gaze, squint=.15)
+    H.head.scale = (.62,)*3
+    H.head.location = (0, .04, hz)
+    parts.append(H.root)
+    G2 = Grid((-0.62, -0.62, -0.35), (0.62, 0.42, 1.35), 0.024)
+    for s, at, rot_ in hands:
+        q = union(baba.Baba._hand_sdf(G2, lambda *p: np.array(p, float), "bless" if namaste else "rest", mirror=-s), G2.capsule((0, 0, -.35), (0, 0, .05), .16, .145), .06)
+        v, f = G2.mesh(q)
+        o = H._skin_hand("hand", v, f, v*[-s, 1, 1], None) if False else make_mesh("hand", v, f, H.skin)
+        set_vcol(o, np.tile(np.array(H.L["skin"]), (len(v), 1)))
+        o.location, o.rotation_euler, o.scale = at, rot_, (.60,)*3
+        parts.append(o)
+    dark = mat("dark", (.015, .010, .008), .3)
     if not seated:
         for s in (1, -1):
-            f = np.maximum(g.ellipsoid((s*.36, -.32, .10), (.22, .48, .20)), -g.z)
-            parts.append(make_mesh("foot", *g.mesh(f), blk if legs else sk))
+            fg = np.maximum(g.ellipsoid((s*.36, -.32, .10), (.20, .46, .18)), -g.z)
+            ft = make_mesh("foot", *g.mesh(fg), dark if legs else H.skin)
+            if not legs:
+                set_vcol(ft, np.tile(np.array(H.L["skin"])*.9, (len(ft.data.vertices), 1)))
+            parts.append(ft)
     if legs:
-        parts.append(lathe([(.74, -.09), (.78, -.07), (.78, .07), (.74, .09)], (0, 0, 2.62), mat("belt", (.12, .05, .02), .4), 48))
-        parts[-1].scale = (1, .97, 1)
+        parts.append(lathe([(.55, -.09), (.665, -.07), (.665, .07), (.55, .09)], (0, 0, 2.62), mat("belt", (.12, .05, .02), .4), 48))
         gd = mat("btn", (.85, .55, .15), .25, Metallic=1.0)
         for q in (3.0, 3.3, 3.6):
-            parts.append(lathe([(0, -.05), (.045, 0), (0, .05)], (0, -.555-.0*q, q), gd, 12))
-    for s in (1, -1):
-        e = lathe([(0, -.055), (.05, -.03), (.062, 0), (.05, .03), (0, .055)], (s*.215, -.575, hz+.05), blk, 16)
-        parts.append(e)
-    hm = mat("phair", hairc, .5)
-    if kind == "woman":                                   # sari pallu over the head
-        d = np.maximum(g.ellipsoid((0, .08, hz+.06), (.72, .74, .80)), -g.ellipsoid((0, -.35, hz-.05), (.56, .80, .74)))
-        d = union(d, np.maximum(g.ellipsoid((0, .30, hz-.95), (.88, .55, 1.0)), -(1.9-g.z+up)), .2)
-        parts.append(make_mesh("pallu", *g.mesh(d), cl))
-        parts.append(make_mesh("ph", *g.mesh(np.maximum(g.ellipsoid((0, .03, hz+.05), (.60, .62, .70)), g.y+.12+.9*(hz+.30-g.z))), hm))
-    else:
-        d = np.maximum(g.ellipsoid((0, .05, hz+.06), (.61, .64, .71)), -np.minimum(g.ellipsoid((0, -.52, hz-.25), (.60, .55, .72)), g.z-hz+.28))
-        parts.append(make_mesh("ph", *g.mesh(d), hm))
-        if kind == "old":
-            m = np.minimum(g.capsule((-.17, -.60, hz-.29), (0, -.655, hz-.24), .05), g.capsule((.17, -.60, hz-.29), (0, -.655, hz-.24), .05))
-            parts.append(make_mesh("mo", *g.mesh(m), hm))
-    gb = Grid((-.5, -.9, hz-.6), (.5, -.3, hz+.4), .018)
-    for s in (1, -1):
-        parts.append(make_mesh("br", *gb.mesh(gb.path([(s*.12, -.60, hz+.19), (s*.22, -.585, hz+.225), (s*.33, -.53, hz+.185)], [.022, .026, .014], .01)), hm))
-    parts.append(make_mesh("lips", *gb.mesh(gb.path([(-.13, -.592, hz-.345), (0, -.622, hz-.385), (.13, -.592, hz-.345)], [.016, .028, .016], .01)), mat("lp", (.30, .075, .055), .5)))
+            parts.append(lathe([(0, -.05), (.04, 0), (0, .05)], (0, -.54, q), gd, 12))
+    if shawl:
+        sg = Grid((-1.3, -1.1, .7+up), (1.3, 1.0, 2.6+up), .035)
+        d = sg.path([(-.40, -.66, .98+up), (-.46, -.50, 1.50+up), (-.42, -.20, 1.98+up), (-.22, .26, 2.16+up), (.22, .26, 2.16+up), (.42, -.20, 1.98+up), (.46, -.50, 1.50+up), (.40, -.66, .98+up)], [.13, .17, .18, .17, .17, .18, .17, .13], .08)
+        d = d+.025*np.sin(14*sg.x+6*sg.z)
+        sw = mat("shawl", shawl, .92, Sheen_Weight=.4)
+        parts.append(make_mesh("shawl", *sg.mesh(d), sw))
+    if pallu:                                             # sari over the head, open around the face
+        pg = Grid((-1.2, -1.0, .9+up), (1.2, 1.5, hz+1.25), .035)
+        o_ = pg.ellipsoid((0, .12, hz+.12), (.62, .72, .76))
+        o_ = np.maximum(o_, -pg.ellipsoid((0, -.40, hz-.02), (.445, .72, .66)))
+        o_ = np.maximum(o_, -pg.ellipsoid((0, .10, hz+.06), (.535, .64, .69)))
+        bk = np.maximum(pg.ellipsoid((0, .22, hz-1.05), (.92, .60, 1.05)), -pg.ellipsoid((0, -.10, hz-1.05), (.84, .62, 1.05)))
+        d = union(o_, np.maximum(bk, 1.05+up-pg.z), .10)+.012*np.sin(16*pg.x+8*pg.z)
+        parts.append(make_mesh("pallu", *pg.mesh(d), cl))
     if turban:
-        tm = mat("turban", turban, .9, Sheen_Weight=.3)
-        d = g.ellipsoid((0, .05, hz+.42), (.70, .72, .40))
-        for i in range(5):
-            t = np.linspace(0, 6.283, 20)
-            R = rot("x", -14+i*9) @ rot("y", (-1)**i*(8+i*3))
-            pts = [R @ np.array([.68*np.cos(q), .70*np.sin(q), 0])+[0, .05, hz+.26+i*.085] for q in t]
-            d = union(d, g.path(pts, [.115]*20, .03), .035)
-        parts.append(make_mesh("tb", *g.mesh(d), tm))
+        tm = mat("turban", turban, .95, Sheen_Weight=.3)
+        add_bump(tm, 50, .25, 5, .01)
+        tg = Grid((-1.0, -1.0, hz-.1), (1.0, 1.1, hz+1.2), .03)
+        d = tg.ellipsoid((0, .08, hz+.52), (.56, .66, .36))
+        for i in range(6):
+            t = np.linspace(0, 6.283, 22)
+            R = rot("x", -16+i*8) @ rot("y", (-1)**i*(9+i*3))
+            pts = [R @ np.array([.53*np.cos(q), .63*np.sin(q), 0])+[0, .08, hz+.34+i*.075] for q in t]
+            d = union(d, tg.path(pts, [.100]*22, .03), .025)
+        parts.append(make_mesh("tb", *tg.mesh(d), tm))
     if cap:
-        cm = mat("cap", cap, .6)
-        parts.append(lathe([(0, .42), (.60, .40), (.66, .28), (.60, .0), (.62, -.05)], (0, .04, hz+.36), cm, 40))
-        parts.append(lathe([(.40, 0), (.60, -.02), (.62, .015), (.40, .03)], (0, -.26, hz+.34), blk, 40))
+        cm = mat("cap", cap, .7)
+        parts.append(lathe([(0, .40), (.55, .39), (.60, .28), (.52, .0), (.53, -.05)], (0, .07, hz+.40), cm, 40))
+        parts.append(lathe([(.34, 0), (.53, -.02), (.55, .015), (.34, .03)], (0, -.24, hz+.37), dark, 40))
     e = link(bpy.data.objects.new("person", None))
     for p in parts:
         p.parent = e
@@ -381,7 +424,7 @@ def person(robe, skin=(0.33, 0.165, 0.085), hairc=(0.02, 0.015, 0.012), kind="ma
 
 
 # ------------------------------------------------------------------ temple
-def temple(loc, s=1.0, wall=(0.78, 0.70, 0.58), trim=(0.60, 0.085, 0.018), rz=0.0):
+def temple(loc, s=1.0, wall=(0.80, 0.70, 0.46), trim=(0.66, 0.130, 0.020), rz=0.0):
     """North-Indian shikhara temple with porch, amalaka, kalash and flag."""
     root = link(bpy.data.objects.new("temple", None))
     W = noise_mat("twall", wall, tuple(c*.80 for c in wall), 1.2, .75, .12)
@@ -410,6 +453,22 @@ def temple(loc, s=1.0, wall=(0.78, 0.70, 0.58), trim=(0.60, 0.085, 0.018), rz=0.
     t = make_mesh("shikhara", v, faces, R)
     t.location = (0, .8, 5.2)
     P.append(t)
+    for i in range(8):                                    # raised cream ribs, as on the Kainchi shrine
+        an = i/8*2*np.pi+np.pi/4+.0
+        pts = []
+        for z in np.linspace(.02, .97, 16):
+            r0 = 2.55*(1-z**2.1*.80)
+            sq = 1/max(abs(np.cos(an)), abs(np.sin(an)))
+            k0 = .55*sq+.45*1.12+.055*np.cos(an*12)
+            pts.append((np.cos(an)*r0*k0, np.sin(an)*r0*k0+.8, 5.2+z*6.2))
+        for a0, b0 in zip(pts, pts[1:]):
+            P.append(cyl(a0, b0, .10, W, 8))
+    for z in (.22, .45, .66):
+        r0 = 2.62*(1-z**2.1*.80)
+        ring = lathe([(r0*1.10, -.05), (r0*1.15, 0), (r0*1.10, .05)], (0, .8, 5.2+z*6.2), W, 4)
+        ring.rotation_euler.z = np.pi/4
+        ring.scale = (1.16, 1.16, 1)
+        P.append(ring)
     P.append(lathe([(0, 0), (.62, .02), (.95, .28), (.62, .54), (0, .56)], (0, .8, 11.3), W, 72, 24, .10))
     P.append(lathe([(0, 0), (.22, 0), (.12, .12), (.36, .40), (.30, .62), (.10, .74), (.15, .86), (.03, 1.25), (0, 1.27)], (0, .8, 11.8), G, 32))
     P.append(cyl((.55, .8, 11.2), (.55, .8, 14.2), .035, G))
@@ -551,3 +610,84 @@ def lantern(loc, s=.3, power=40):
     lathe([(.30, .32), (.42, .6), (.40, .95), (.28, 1.15)], loc, emit("lg", (1, .55, .18), 9), 24).scale = (s,)*3
     lathe([(.36, 1.12), (.42, 1.2), (.22, 1.45), (0, 1.5)], loc, K, 24).scale = (s,)*3
     point((loc[0], loc[1]-.5*s, loc[2]+.8*s), power, (1, .55, .22), .12)
+
+
+# ------------------------------------------------------------------ water, gates, props
+def water(size, z=0.1, center=(0, 14), color=(.03, .115, .115), bump=.55, scale=2.0, rough=.05, height=None, n=60):
+    """Water surface. Named WATER so a mask pass can hand it to the animated-water shader in the compositor."""
+    w = mat("water", color, rough)
+    w.node_tree.nodes["Principled BSDF"].inputs["Specular IOR Level"].default_value = .9
+    add_bump(w, scale, bump, 7, .10)
+    o = ground(size, w, height or (lambda x, y: 0*x), n, z=z, center=center)
+    o.name = "WATER"
+    return o
+
+
+def stone_gate(loc, s=1.0):
+    """Carved stone gateway like the one at Kainchi."""
+    st = noise_mat("gate", (.30, .23, .19), (.44, .36, .30), 2.2, .85, .5, bscale=12)
+    g = Grid((-4.2, -.9, 0), (4.2, .9, 7.6), .055)
+    d = None
+    U = lambda a, b: b if a is None else union(a, b, .03)
+    bx = lambda c, h: np.maximum(np.maximum(np.abs(g.x-c[0])-h[0], np.abs(g.y-c[1])-h[1]), np.abs(g.z-c[2])-h[2])
+    for x in (-3.0, 3.0):
+        for z, w, h in ((.45, .75, .45), (1.1, .62, .22), (2.5, .50, 1.3), (3.95, .66, .22), (4.35, .78, .20), (5.25, .60, .20)):
+            d = U(d, bx((x, 0, z), (w, w*.95, h)))
+        d = U(d, g.ellipsoid((x, 0, 5.75), (.42, .42, .48)))
+        d = U(d, g.sphere((x, 0, 6.25), .16))
+    d = U(d, bx((0, 0, 4.72), (3.9, .62, .26)))
+    d = U(d, bx((0, 0, 5.08), (3.6, .50, .16)))
+    ring = np.maximum(np.abs(np.sqrt(g.x**2+(g.z-6.15)**2)-.72)-.16, np.abs(g.y)-.25)
+    d = U(d, np.maximum(ring, 5.4-g.z))
+    d = U(d, g.ellipsoid((0, 0, 5.85), (.34, .28, .42)))
+    o = make_mesh("gate", *g.mesh(d), st)
+    o.location, o.scale = loc, (s,)*3
+    pl = make_mesh("plate", [(-2.1, -.64, 4.55), (2.1, -.64, 4.55), (2.1, -.64, 4.90), (-2.1, -.64, 4.90)], [(0, 1, 2, 3)], mat("pl", (.62, .60, .54), .7))
+    pl.parent = o
+    return o
+
+
+def boat(loc, s=1.0, rz=0.0):
+    wd = noise_mat("boatw", (.09, .040, .018), (.20, .10, .045), 3, .7, .5)
+    g = Grid((-2.4, -.9, -.6), (2.4, .9, .9), .05)
+    w = .66*np.sqrt(np.clip(1-(g.x/2.25)**2, 0, 1))
+    hull = np.maximum(np.maximum(np.abs(g.y)-w*(1+.35*g.z), g.z-.22-.10*(g.x)**2*.55), -.36+.02*g.x**2-g.z)
+    inner = np.maximum(np.maximum(np.abs(g.y)-w*(1+.35*g.z)+.09, -.22-g.z), np.abs(g.x)-2.05)
+    o = make_mesh("boat", *g.mesh(np.maximum(hull, -inner)), wd)
+    o.location, o.scale, o.rotation_euler.z = loc, (s,)*3, rz
+    return o
+
+
+def lotus(loc, s=.3, color=(.78, .16, .34)):
+    m = mat("petal", color, .5, Subsurface_Weight=.3, Subsurface_Scale=.05)
+    V, F = [], []
+    for ring, (n, tilt, L) in enumerate(((8, 68, 1.0), (8, 45, .95), (6, 20, .85))):
+        for i in range(n):
+            a = (i+.5*(ring % 2))/n*2*np.pi
+            t = np.radians(tilt)
+            up, out = np.cos(t), np.sin(t)
+            b = len(V)
+            for q, w in ((0, .05), (.35, .26), (.7, .24), (1, .0)):
+                for sg in (-1, 1):
+                    r_, z_ = out*L*q, up*L*q+.12*q*q
+                    V.append((np.cos(a)*r_-np.sin(a)*sg*w, np.sin(a)*r_+np.cos(a)*sg*w, z_+.06*abs(sg)*w))
+            F += [(b+2*k, b+2*k+1, b+2*k+3, b+2*k+2) for k in range(3)]
+    o = make_mesh("lotus", V, F, m)
+    o.modifiers.new("s", "SUBSURF").render_levels = 1
+    o.modifiers.new("t", "SOLIDIFY").thickness = .02
+    lathe([(0, 0), (.16, .02), (.20, .26), (0, .28)], loc, mat("yl", (.85, .50, .03), .6), 16).scale = (s,)*3
+    o.location, o.scale = loc, (s,)*3
+    return o
+
+
+def lily_pads(pts, m, seed=0):
+    rng = np.random.default_rng(seed)
+    V, F = [], []
+    for x, y, z, r_ in pts:
+        a0 = rng.uniform(0, 6.28)
+        b = len(V)
+        V.append((x, y, z))
+        for t in np.linspace(.18, 2*np.pi-.18, 26):
+            V.append((x+r_*np.cos(t+a0), y+r_*np.sin(t+a0), z+.02+.02*np.sin(5*t)))
+        F += [(b, b+k, b+k+1) for k in range(1, 26)]
+    return make_mesh("pads", V, F, m)

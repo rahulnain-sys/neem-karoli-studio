@@ -7,18 +7,31 @@ cv2.setNumThreads(1)
 ROOT = actor.ROOT
 W, H, FPS = 1080, 1920, 30
 
-# Per-scene look: actor light (B,G,R gains), ground line, flicker of warm lights, water ripple
+# Per-scene look: actor light (B,G,R gains), ground line, flicker of warm lights, water behaviour, default fx.
+# water = (kind, flow speed m/s, wave size, strength)
 SCENES = {
     "ashram": dict(light=(.86, .94, 1.02), foot=1690, flick=.55, fx=["dust", "rays"]),
+    "veranda": dict(light=(.95, .98, 1.02), foot=1690, fx=["dust"]),
     "himalaya": dict(light=(.82, .93, 1.05), foot=1700, fx=["mist", "birds"]),
     "temple": dict(light=(.95, 1.0, 1.03), foot=1690, fx=["birds", "petals"]),
+    "gate": dict(light=(.95, 1.0, 1.03), foot=1690, fx=["birds", "petals"]),
     "railway": dict(light=(.93, .99, 1.02), foot=1690, fx=["dust"]),
+    "village": dict(light=(.92, .98, 1.03), foot=1690, fx=["dust", "birds"]),
     "kitchen": dict(light=(.74, .88, 1.05), foot=1720, flick=.9, fx=["steam", "embers"], steam=(560, 1130)),
-    "river": dict(light=(.98, 1.0, 1.0), foot=1700, ripple=1, fx=["rays_right", "birds"]),
     "hut": dict(light=(.80, .74, .82), foot=1700, flick=.6, fx=["fireflies"]),
     "banyan": dict(light=(.83, .95, 1.03), foot=1690, flick=.6, fx=["dust", "petals"]),
-    "diyas": dict(light=(.78, .76, .92), foot=1720, flick=.9, ripple=.6, fx=["embers"]),
+    "warfront": dict(light=(.42, .44, .62), foot=1700, fx=["smokefield", "flashes", "embers"]),
+    # water world
+    "river": dict(light=(.98, 1.0, 1.0), foot=1700, water=("flow", 1.5, 1.0, 1.0), fx=["rays_right", "birds"]),
+    "kainchi": dict(light=(.95, 1.0, 1.02), foot=1700, water=("flow", 1.9, .8, 1.1), fx=["birds"]),
+    "rapids": dict(light=(.95, .98, 1.02), foot=1720, water=("flow", 2.6, .6, 1.4), fx=["rays_right"]),
+    "waterfall": dict(light=(.96, 1.0, .98), foot=1700, water=("flow", .8, .8, 1.0), fx=["spray", "mist"], steam=(540, 1370)),
+    "ocean": dict(light=(.82, .92, 1.06), foot=1720, water=("sea", 1.0, 2.4, 1.5), fx=["birds"]),
+    "pond": dict(light=(.92, .98, 1.02), foot=1720, water=("still", .12, 1.6, .55), fx=["dust", "petals"]),
+    "ghat": dict(light=(.74, .74, .96), foot=1720, flick=.8, water=("flow", .45, 1.4, .8), fx=["embers"]),
+    "diyas": dict(light=(.78, .76, .92), foot=1720, flick=.9, water=("still", .2, 1.4, .8), fx=["embers"]),
 }
+WET = {"river", "kainchi", "rapids", "waterfall"}         # the foreground itself is water: nobody can stand or sit there
 # camera moves: (zoom0, x0, y0) -> (zoom1, x1, y1); x,y in px at the reference plane
 MOVES = {
     "push": ((1.0, 0, 0), (1.13, 0, -10)), "pull": ((1.13, 0, -10), (1.0, 0, 0)),
@@ -26,9 +39,12 @@ MOVES = {
     "up": ((1.07, 0, 42), (1.07, 0, -34)), "down": ((1.07, 0, -42), (1.07, 0, 34)),
     "still": ((1.02, 0, 0), (1.045, 0, 0)), "orbit": ((1.03, -46, 6), (1.10, 40, -8)),
 }
-TAKE_POS = {   # default (centre x, bottom y, height px) and depth plane
-    "close": (560, 1990, 1500, .62), "mid": (540, 1745, 1170, .50), "side": (540, 1745, 1060, .50),
+TAKE_POS = {   # default (centre x, bottom y, height px), depth plane, background zoom
+    "close": (560, 1960, 1560, .62, 1.30), "close_r": (520, 1960, 1560, .62, 1.30), "mid": (545, 1935, 1330, .56, 1.12),
+    "wide": (540, 1760, 1160, .50, 1.0), "side": (540, 1745, 1060, .50, 1.0),
+    "stand": (540, 1700, 1080, .50, 1.0), "back": (540, 1700, 1080, .50, 1.0),
 }
+SPEAKING = ("close", "close_r", "mid", "wide")
 
 
 @functools.lru_cache(12)
@@ -48,12 +64,9 @@ def scene(name):
     glow = cv2.GaussianBlur(small, (0, 0), 5)*.7+cv2.GaussianBlur(small, (0, 0), 22)*1.2
     glow = cv2.resize(glow, (bg.shape[1], bg.shape[0]))
     water = None
-    if SCENES[name].get("ripple"):
-        yy = np.linspace(0, 1, bg.shape[0])[:, None]
-        m = ((bg[..., 0] > bg[..., 2]*1.05) if name == "river" else np.ones(bg.shape[:2], bool)) & (yy > .50)
-        if name == "diyas":
-            m &= yy < .80
-        water = cv2.GaussianBlur(cv2.morphologyEx(m.astype(np.float32), cv2.MORPH_OPEN, np.ones((9, 9))), (0, 0), 5)*np.clip((yy-.5)*4, .15, 1).astype(np.float32)
+    if os.path.exists(d+"_water.png"):
+        m = cv2.imread(d+"_water.png").astype(np.float32)/255
+        water = cv2.resize(cv2.GaussianBlur(m[..., [2, 1]], (0, 0), 1.2), (bg.shape[1], bg.shape[0]))
     return bg, z, glow, water
 
 
@@ -64,9 +77,29 @@ def sprite(name):
     return a[ys.min():ys.max()+1, xs.min():xs.max()+1].copy()
 
 
-@functools.lru_cache(4)
+@functools.lru_cache(3)
 def take(name):
     return actor.Take(name)
+
+
+@functools.lru_cache(1)
+def ripples(n=512):
+    """Tileable water normals (x, y) plus a foam texture."""
+    r = np.random.default_rng(2)
+    f = np.fft.fftfreq(n)*n
+    kx, ky = np.meshgrid(f, f)
+    k = np.hypot(kx, ky)
+    k[0, 0] = 1
+    spec = (k**-1.7)*np.exp(-(k/70)**2)*(k > 2.5)*(1+1.8*np.abs(ky)/k)       # crests lie across the flow
+    h = np.fft.ifft2(np.fft.fft2(r.normal(size=(n, n)))*spec).real
+    gx, gy = np.roll(h, -1, 1)-np.roll(h, 1, 1), np.roll(h, -1, 0)-np.roll(h, 1, 0)
+    q = np.fft.ifft2(np.fft.fft2(r.normal(size=(n, n)))*(k**-1.1)*np.exp(-(k/90)**2)*(k > 5)).real
+    return np.stack([gx/gx.std(), gy/gy.std(), q/q.std()], -1).astype(np.float32)
+
+
+def tile(tex, u, v):
+    n = tex.shape[0]
+    return cv2.remap(tex, np.mod(u, 1).astype(np.float32)*(n-1), np.mod(v, 1).astype(np.float32)*(n-1), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
 
 
 def ease(q):
@@ -110,13 +143,55 @@ def background(name, cam, t, zoom=1.0, flip=False, soft=False):
     mx, my = (mx-w/2)*.92/zoom+w/2, (my-h*.46)*.92/zoom+h*(.46 if zoom > 1 else .46)
     if flip:                                          # reverse angle: same set, seen from the other side
         mx = w-1-mx
+    lit = None
     if water is not None:
-        wm = cv2.resize(water, (W, H))
-        amp = 5.0*SCENES[name]["ripple"]
-        mx = mx+wm*amp*(np.sin(Y*.055+t*2.1+X*.011)+.6*np.sin(Y*.12-t*3.0+X*.03))
-        my = my+wm*amp*.55*np.sin(X*.035+t*1.7+Y*.05)
+        kind, speed, size, amt = SCENES[name]["water"]
+        c = 2                                             # solve the surface at half resolution
+        sx, sy = mx[::c, ::c].astype(np.float32), my[::c, ::c].astype(np.float32)
+        wm = cv2.remap(water, sx, sy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        zi = np.maximum(cv2.remap(z, sx, sy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE), .012)
+        dist = 5/zi                                       # metres from camera, from the rendered depth
+        wx = (sx-w/2)/(h*.92)*dist
+        tex = ripples()
+        s1 = 1/(3.1*size)
+        n1 = tile(tex, wx*s1, dist*s1+t*speed*s1)
+        n2 = tile(tex, wx*s1*1.9+.3+t*.02, dist*s1*1.9+t*speed*s1*1.35)
+        near = np.clip(zi*1.7, .10, 1)
+        N = (n1[..., :2]*.65+n2[..., :2]*.45)
+        flat = wm[..., 0]
+        ddx, ddy = N[..., 0]*7*near*amt*flat, N[..., 1]*11*near*amt*flat
+        shade = N[..., 1]*.085*amt*flat
+        spark = np.clip(n1[..., 1]*n2[..., 0]-1.5, 0, 2)*flat*.34*np.clip(amt, .4, 1.2)
+        foam = 0
+        if kind == "flow" and speed > 1:
+            foam = np.clip(n1[..., 2]*.6+n2[..., 2]*.5-1.05, 0, 1)*flat*.55*np.clip(speed-.9, 0, 1.3)
+        if kind == "sea":
+            wob = .8*np.sin(wx*.16+.3)+.4*np.sin(wx*.43+t*.2)
+            ph = dist*.62+wob+t*1.15
+            crest = np.sin(ph)
+            fade = np.clip((dist-6.5)/4, 0, 1)*np.exp(-dist/70)
+            ddy = ddy+crest*13*near*fade*flat
+            shade = shade+crest*.17*fade*flat
+            foam = np.clip(crest-.72, 0, 1)*3.2*np.clip(n1[..., 2]*.5+.75, 0, 1.4)*fade*flat*np.exp(-(dist-8)/14)
+            edge = 7.35-.75*np.sin(t*.75)+.35*np.sin(wx*.8)+.18*np.sin(wx*2.1+1)     # wash running up the sand
+            wash = np.clip((dist-edge)/.10, 0, 1)*np.clip((8.6-dist)/.9, 0, 1)
+            lace = np.exp(-((dist-edge-.10)/.13)**2)
+            foam = foam+np.clip(lace*1.1+wash*np.clip(n2[..., 2]*.45+.22, 0, .8), 0, 1)
+        if wm[..., 1].max() > .1:                         # falling water
+            fw = wm[..., 1]
+            st = tile(tex, sx/w*5.5, sy/h*1.1-t*1.05)[..., 2]*.6+tile(tex, sx/w*11+.4, sy/h*1.7-t*1.5)[..., 2]*.5
+            shade = shade+st*.17*fw
+            foam = foam+np.clip(st-.9, 0, 1)*.5*fw
+            ddx = ddx+st*3*fw
+        up = lambda q: cv2.resize(np.asarray(q, np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
+        mx, my = mx+up(ddx), my+up(ddy)
+        lit = (up(shade), up(spark), up(foam))
     mx, my = mx.astype(np.float32), my.astype(np.float32)
     im = cv2.remap(bg, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+    if lit is not None:
+        im = im*(1+lit[0][..., None])
+        im = im+lit[1][..., None]*(im*1.3+.10)
+        im = im+(np.array((.93, .95, .96), np.float32)*np.clip(im.mean()*1.9, .35, 1)-im)*np.clip(lit[2], 0, .92)[..., None]
     f = SCENES[name].get("flick", 0)
     if f:
         g = cv2.remap(cv2.resize(glow, (w//3, h//3)), mx/3, my/3, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
@@ -125,7 +200,13 @@ def background(name, cam, t, zoom=1.0, flip=False, soft=False):
     return im
 
 
-def over(img, spr, cx, bottom, height, cam, d, gain=(1, 1, 1), alpha=1.0, flip=False, shadow=0.0, bob=0.0, sharpen=0.0, seat=False):
+@functools.lru_cache(8)
+def empty_below(name):
+    a = take(name).img(0)[..., 3].max(1)
+    return float(np.argmax(a[::-1] > .3))/len(a)
+
+
+def over(img, spr, cx, bottom, height, cam, d, gain=(1, 1, 1), alpha=1.0, flip=False, shadow=0.0, bob=0.0, sharpen=0.0, seat=False, feet=0.0):
     """Composite a premultiplied BGRA sprite standing at (cx, bottom) on depth plane d."""
     h, w = spr.shape[:2]
     s, ox, oy = cam.at(d)
@@ -136,7 +217,7 @@ def over(img, spr, cx, bottom, height, cam, d, gain=(1, 1, 1), alpha=1.0, flip=F
     if shadow:
         sw, sh = w*k*(.50 if seat else .56), max(16., height*(.075 if seat else .035)*s)
         Yb = Y
-        Y = Y-(height*s*.055 if seat else height*s*.012)
+        Y = Y-feet*height*s-(height*s*.055 if seat else height*s*.012)
         a, b = int(max(0, X-sw)), int(max(0, Y-sh*2.2))
         c, e = int(min(W, X+sw)), int(min(H, Y+sh*2.2))
         if a < c and b < e:
@@ -201,7 +282,7 @@ def shot_frame(shot, t):
     cam = Cam(shot.get("cam", "push"), q)
     T = t+shot["seed"]*3.7
     tk = shot.get("take")
-    img = background(name, cam, T, shot.get("zoom", 1.28 if tk == "close" else 1.0), shot.get("mirror", tk == "side"), tk == "close")
+    img = background(name, cam, T, shot.get("zoom", TAKE_POS[tk][4] if tk else 1.0), shot.get("mirror", tk in ("side", "close_r")), tk in ("close", "close_r", "mid"))
     layers = []
     for s in shot.get("sprites", []):
         layers.append((s.get("depth", .45), "sprite", s))
@@ -224,23 +305,32 @@ def shot_frame(shot, t):
                 img = train_smoke(img, x, y, s["h"], sp, cam, d, T, moving and u < 1, s.get("flip", False), t)
         else:
             tk = take(shot["take"])
-            cx, bot, hh, _ = TAKE_POS[shot["take"]]
+            cx, bot, hh = TAKE_POS[shot["take"]][:3]
             cx, bot, hh = shot.get("x", cx), shot.get("y", bot), hh*shot.get("size", 1.0)
             i = int(t*FPS)
             m = shot["mouths"][min(i, len(shot["mouths"])-1)] if shot.get("mouths") else ("rest", "smile", .35)
             bl = shot["blinks"][min(i, len(shot["blinks"])-1)]
-            f = tk.frame(T, m, float(bl))[..., [2, 1, 0, 3]]
+            g = shot.get("nods")
+            f = tk.frame(T, m, float(bl), float(shot["brows"][min(i, len(shot["brows"])-1)]) if g is not None else 0.0,
+                         g[min(i, len(g)-1)] if g is not None else None)[..., [2, 1, 0, 3]]
+            tight = shot["take"] in ("close", "close_r", "mid")
+            if not tight:                                 # stand him on the ground line, ignoring empty canvas below
+                bot += empty_below(shot["take"])*hh
+                feet = empty_below(shot["take"])
+            else:
+                feet = 0.0
             if shot.get("halo"):
+                x0, y0, x1, y1 = tk.box(0)["mouth"]       # head position comes from the take itself
                 sc, ox, oy = cam.at(d)
-                hy = bot-hh*(.70 if shot["take"] == "close" else .755)
-                hx = cx-hh*(.045 if shot["take"] == "close" else -.012)
-                r = int(hh*(.62 if shot["take"] == "close" else .40)*sc)
+                k = hh/tk.h
+                hx, hy = cx+((x0+x1)/2-tk.w/2)*k, bot-(tk.h-(y0-.35*(y1-y0)))*k
+                r = int((x1-x0)*k*1.75*sc)
                 hl = cv2.resize(fx.halo(T), (2*r, 2*r))
                 X, Y = int((hx-W/2)*sc+W/2+ox)-r, int((hy-H*.48)*sc+H*.48+oy)-r
                 a, b, c, e = max(0, X), max(0, Y), min(W, X+2*r), min(H, Y+2*r)
                 img[b:e, a:c] += hl[b-Y:e-Y, a-X:c-X, None]*np.array((.16, .52, .95), np.float32)*float(shot["halo"])*.8
-            img = over(img, f, cx, bot, hh, cam, d, S["light"], shadow=0 if shot["take"] == "close" else .72,
-                       sharpen=.55 if shot["take"] == "close" else .30, flip=shot.get("flip", False), seat=shot["take"] != "close")
+            img = over(img, f, cx, bot, hh, cam, d, S["light"], shadow=0 if tight else .72 if shot["take"] in ("wide", "side") else .55,
+                       sharpen=.22 if tight else .25, flip=shot.get("flip", False), seat=shot["take"] in ("wide", "side"), feet=feet)
     kinds = shot["fx"] if "fx" in shot else S.get("fx", [])
     return grade(fx.apply(img, kinds, T, S))
 

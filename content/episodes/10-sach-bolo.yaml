@@ -11,56 +11,48 @@ description: |
   सच बोलने से आपका मन कब हल्का हुआ? कमेंट में लिखिए।
 hashtags: [NeemKaroliBaba, KainchiDham, SachBolo, RamNaam, BabaKaGyan]
 shots:
-  - scene: ashram
-    take: close
-    cam: push
-    lines:
-      - "बेटा, एक बात बताओ।"
-      - "झूठ बोलकर, कभी चैन की नींद आई है?"
-  - scene: hut
-    take: mid
-    cam: left
-    amb: night
-    lines:
-      - "एक झूठ बोलो, तो उसे छिपाना पड़ता है।"
-      - "फिर दूसरा झूठ, फिर तीसरा।"
-      - "मन पर बोझ, बढ़ता ही जाता है।"
-  - scene: river
-    take: mid
-    cam: right
-    amb: river
-    lines:
-      - "सच, इस नदी के जल जैसा है।"
-      - "साफ़ है, इसलिए कुछ छिपाता नहीं।"
-  - scene: banyan
+  - scene: pond
     take: close
     cam: push
     amb: birds
     lines:
-      - "पर सुनो, सच को पत्थर मत बनाना।"
-      - "किसी का दिल दुखाने के लिए, सच मत बोलना।"
-      - "सच बोलो, पर प्रेम से बोलो।"
-  - scene: temple
+      - "बेटा, एक बात बताओ।"
+      - "झूठ बोलकर, कभी चैन की नींद आई है?"
+  - scene: pond
     take: mid
-    cam: up
+    cam: push
+    amb: birds
+    lines:
+      - "एक झूठ बोलो, तो उसे छिपाना पड़ता है।"
+      - "फिर दूसरा झूठ, फिर तीसरा। मन पर बोझ, बढ़ता ही जाता है।"
+  - scene: pond
+    take: close_r
+    cam: push
+    amb: birds
     bell: true
     lines:
-      - "भूल हो जाए, तो मान लो।"
-      - "हाथ जोड़कर कह दो, मुझसे गलती हुई।"
-      - "इससे कोई छोटा नहीं होता।"
-  - scene: diyas
-    take: close
-    cam: still
-    eyes: closed
-    halo: 0.8
-    pause: 0.4
-    lines:
-      - "राम का नाम लो, और भीतर झाँको।"
-      - "जहाँ सच है, वहीं शांति है।"
-  - scene: himalaya
-    take: close
+      - "सच, इस तालाब के जल जैसा है।"
+      - "साफ़ है, इसलिए कुछ छिपाता नहीं।"
+  - scene: pond
+    take: wide
     cam: push
+    amb: birds
     lines:
-      - "आज से, बस एक काम करना।"
-      - "सबसे प्रेम करो, और सच बोलो।"
+      - "पर सुनो, सच को पत्थर मत बनाना।"
+      - "सच बोलो, पर प्रेम से बोलो।"
+  - scene: pond
+    take: mid
+    cam: orbit
+    amb: birds
+    lines:
+      - "भूल हो जाए, तो मान लो। हाथ जोड़कर कह दो, मुझसे गलती हुई।"
+      - "इससे कोई छोटा नहीं होता।"
+  - scene: pond
+    take: close
+    cam: pull
+    halo: 0.7
+    amb: birds
+    bell: true
+    lines:
+      - "आज से, बस एक काम करना। सबसे प्रेम करो, और सच बोलो।"
       - "मन अपने आप, हल्का हो जाएगा।"

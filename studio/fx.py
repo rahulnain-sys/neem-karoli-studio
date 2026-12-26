@@ -89,7 +89,7 @@ def apply(img, kinds, t, scene):
             a = a*np.exp(-((y-.60)/.12)**2)*.62
             a = cv2.resize(a, (W, H))[..., None]
             img += (np.array((.80, .86, .98), np.float32)-img)*a
-        elif k in ("steam", "smoke"):
+        elif k in ("steam", "smoke", "spray"):
             r = np.random.default_rng(8).random((44, 5))
             x0, y0 = scene.get("steam", (540, 980))
             lay = np.zeros((H//4, W//4), np.float32)
@@ -105,7 +105,7 @@ def apply(img, kinds, t, scene):
                 if a < c and b < d:
                     lay[b:d, a:c] += g[b-Y:d-Y, a-X:c-X]*np.sin(np.pi*q**.5)*.075
             lay = cv2.resize(cv2.GaussianBlur(lay, (0, 0), 4), (W, H))[..., None]
-            col = np.array((.80, .88, .95) if k == "steam" else (.5, .5, .5), np.float32)
+            col = np.array((.5, .5, .5) if k == "smoke" else (.86, .90, .95), np.float32)
             img += (col-img)*np.clip(lay, 0, .75)
         elif k == "birds":
             for i in range(7):
@@ -115,8 +115,30 @@ def apply(img, kinds, t, scene):
                 s = 11+(i % 3)*3
                 pts = np.array([[x-s, y-f], [x-s*.4, y-f*.25-2], [x, y], [x+s*.4, y-f*.25-2], [x+s, y-f]], np.float32)
                 cv2.polylines(img, [(pts*8).astype(np.int32)], False, (.18, .15, .13), 3, cv2.LINE_AA, 3)
-        elif k == "halo":
-            pass                                            # drawn behind the actor by the compositor
+        elif k == "flashes":
+            r = np.random.default_rng(11)
+            y, x = np.mgrid[0:H:8, 0:W:8].astype(np.float32)
+            for q in range(5):
+                per, ph, cx = r.uniform(1.1, 2.6), r.uniform(0, 3), r.uniform(0, W)
+                u = ((t+ph) % per)/per
+                a = np.exp(-u*per*9)*(1+.5*np.sin(u*90))
+                if a > .02:
+                    g = np.exp(-(((x-cx)/230)**2+((y-1010)/170)**2)).astype(np.float32)*a*.75
+                    img += cv2.resize(g, (W, H))[..., None]*np.array((.18, .50, 1.0), np.float32)
+            for q in range(7):                              # tracer rounds
+                per, ph = r.uniform(.9, 2.2), r.uniform(0, 2)
+                u = ((t+ph) % per)/per*3.2
+                y0, d = r.uniform(880, 1130), r.choice((-1, 1))
+                if u < 1:
+                    x0 = (u*1500-200) if d > 0 else (W+200-u*1500)
+                    cv2.line(img, (int(x0), int(y0)), (int(x0-d*120), int(y0+10)), (.35, .75, 1.3), 3, cv2.LINE_AA)
+        elif k == "smokefield":
+            c = cloud(5)
+            o = int(t*20) % c.shape[1]
+            a = np.clip(np.roll(c, -o, 1)[:, :540]-.40, 0, 1)*1.3
+            y = np.linspace(0, 1, 960, dtype=np.float32)[:, None]
+            a = cv2.resize(a*np.exp(-((y-.56)/.10)**2)*.6, (W, H))[..., None]
+            img += (np.array((.10, .16, .27), np.float32)-img)*a
     return img
 
 

@@ -59,8 +59,14 @@ def validate(ep):
                 e.append(f"shot {i}: unknown speaker {who!r}")
             if re.search("[A-Za-z0-9]", t):
                 e.append(f"shot {i}: write everything in Devanagari words (no digits/Latin): {t!r}")
-            if who == "baba" and s.get("take") == "side":
-                e.append(f"shot {i}: the side take has no lip-sync; use close or mid when Baba speaks")
+            if who == "baba" and s.get("take") not in compose.SPEAKING:
+                e.append(f"shot {i}: Baba must be on screen when he speaks; take must be one of {list(compose.SPEAKING)}")
+            if ep.get("type") == "gyan" and who != "baba":
+                e.append(f"shot {i}: in a gyan video only Baba speaks")
+        if ep.get("type") == "gyan" and s.get("sprites"):
+            e.append(f"shot {i}: a gyan video shows only Baba; remove sprites")
+        if s.get("scene") in compose.WET and (s.get("sprites") or s.get("take") not in (None, "close", "close_r")):
+            e.append(f"shot {i}: {s['scene']} has water in front; there use only close, close_r or no people")
     return e
 
 
@@ -108,10 +114,15 @@ def build(ep):
     shots, caps, clips = [], [], []
     for si, s in enumerate(ep["shots"]):
         sh = dict(s, seed=zlib.crc32(f"{ep['id']}{si}".encode()) % 97, t0=t-(LEAD if si == 0 else XF/2+.05))
-        speech = []
-        for ln in s["lines"]:
+        speech, runs = [], []
+        for ln in s["lines"]:                              # sentences by one speaker are voiced together: natural flow
             who, txt = split_line(ln, ep)
-            a = voice.speak(txt, who, s.get("speed", 1.0))
+            if runs and runs[-1][0] == who:
+                runs[-1][1] += " "+txt
+            else:
+                runs.append([who, txt])
+        for who, txt in runs:
+            a = voice.speak(txt, who, s.get("mood"))
             words, ph = voice.align(a, txt)
             clips.append((t, who, a))
             words = [(w, x+t, y+t) for w, x, y in words]
@@ -119,7 +130,7 @@ def build(ep):
                 caps.append(dict(words=tuple(words[j][0] for j in g), times=[words[j][1:] for j in g]))
             if who == "baba":
                 speech.append((t, a, ph))
-            t += len(a)/voice.SR+(s.get("gap", .38 if who == "baba" else .26))
+            t += len(a)/voice.SR+(s.get("gap", .32))
         t += s.get("pause", .28)
         sh["t1"] = t
         sh["speech"] = speech
@@ -132,7 +143,8 @@ def build(ep):
         n = int(sh["dur"]*FPS)+3
         closed = sh.get("eyes") == "closed"
         sh["blinks"] = actor.blink_track(n, FPS, sh["seed"], closed).tolist()
-        if sh.get("take") in ("close", "mid"):
+        sh["brows"], loud = [0.0]*n, np.zeros(n)
+        if sh.get("take") in compose.SPEAKING:
             base = [("rest", "smile", .15 if closed else .45)]*n
             for t0, a, ph in sh.pop("speech"):
                 hop = voice.SR//FPS
@@ -142,7 +154,10 @@ def build(ep):
                 for j, m in enumerate(actor.mouth_track(ph, len(a)/voice.SR, FPS, e)):
                     if 0 <= o+j < n and j < len(e):
                         base[o+j] = m
+                        loud[o+j] = e[j]
             sh["mouths"] = base
+            g, br = actor.gesture_track(loud, n, FPS, sh["seed"])
+            sh["nods"], sh["brows"] = g.tolist(), ([0.0]*n if closed else br.tolist())
         sh.pop("speech", None)
     for a, b in zip(caps, caps[1:]):                       # hold until the next group, but not through long gaps
         a["t0"], a["t1"] = a["times"][0][0]-.04, min(b["times"][0][0]-.04, a["times"][-1][1]+.45)
@@ -156,13 +171,13 @@ def mix(tl, path):
     v = np.zeros((n, 2))
     for t, who, a in tl["clips"]:
         a = voice.master(a, who)
-        a = resample_poly(a, 147, 80)                      # 24k -> 44.1k
+        a = resample_poly(a, 147, 160)                     # 48k -> 44.1k
         i = int(t*SR)
         m = min(len(a), n-i)
         v[i:i+m] += a[:m, None]
     env = np.sqrt(np.convolve((v[:, 0]**2)[::64], np.ones(120)/120, "same"))
     env = np.convolve(np.clip(env/.08, 0, 1), np.ones(260)/260, "same")
-    duck = 1-.60*np.repeat(env, 64)[:n]
+    duck = 1-.66*np.repeat(env, 64)[:n]
     if len(duck) < n:
         duck = np.pad(duck, (0, n-len(duck)), mode="edge")
     bells = [.05]+[s["t0"]+.1 for s in tl["shots"] if s.get("bell")]+[tl["total"]-TAIL+.1]
@@ -263,6 +278,7 @@ def produce(path, outdir, preview=False):
     if not 40 <= tl["total"] <= 120:
         print(f"  ! length {tl['total']:.0f}s is outside 40s-2min; edit the script if you want it in range")
     print(f"  voice + lip-sync ready: {tl['total']:.1f}s, {len(tl['shots'])} shots ({time.time()-t0:.0f}s)", flush=True)
+    voice.release()
     wav = os.path.join(out, "_mix.wav")
     mix(tl, wav)
     tl.pop("clips")
@@ -288,7 +304,7 @@ def produce(path, outdir, preview=False):
     os.replace(tmp, video)
     os.remove(wav)
     c = ep.get("cover_time")
-    s = next((s for s in tl["shots"] if s.get("take") == "close"), next((s for s in tl["shots"] if s.get("take")), tl["shots"][0]))
+    s = next((s for s in tl["shots"] if s.get("take") in ("close", "close_r")), next((s for s in tl["shots"] if s.get("take")), tl["shots"][0]))
     cover(tl, s["t0"]+min(1.2, s["dur"]/2) if c is None else c, os.path.join(out, "cover.jpg"))
     post(ep, os.path.join(out, "post.txt"))
     print(f"  ✔ {os.path.relpath(video, ROOT)}  ({(time.time()-t0)/60:.1f} min)", flush=True)

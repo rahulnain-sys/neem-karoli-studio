@@ -8,51 +8,63 @@ description: |
   वही आगे चलकर राम दास कहलाए।
 hashtags: [RamDass, BeHereNow, BabaKiKatha]
 shots:
-  - scene: himalaya
+  - scene: ocean
     cam: right
-    amb: wind
+    amb: river
     lines:
-      - "अमेरिका का एक बड़ा प्रोफ़ेसर, सच की खोज में, भारत आया था।"
+      - "सात समुंदर पार से, अमेरिका का एक बड़ा प्रोफ़ेसर, सच की खोज में, भारत आया था।"
+  - scene: ghat
+    cam: push
+    amb: night
+    sprites:
+      - {name: foreigner, x: 540, y: 1760, h: 620, depth: 0.6}
+    lines:
+      - "एक रात, तारों के नीचे, उसे अपनी माँ बहुत याद आई।"
   - scene: diyas
     cam: up
     amb: night
     lines:
-      - "एक रात, तारों के नीचे, उसे अपनी माँ बहुत याद आई।"
       - "माँ कुछ ही महीने पहले, चल बसी थीं। उसने यह बात, किसी को नहीं बताई।"
-  - scene: temple
+  - scene: gate
     cam: push
     amb: birds
     sprites:
-      - {name: foreigner, x: 540, y: 1690, h: 640, depth: 0.52}
+      - {name: foreigner, x: 540, y: 1720, h: 720, depth: 0.52}
     lines:
       - "अगले दिन, वह पहली बार बाबा से मिला। मन में शक था। यह साधु, भला क्या जानता होगा?"
   - scene: banyan
-    take: close
+    take: wide
     cam: push
     amb: birds
     bell: true
     lines:
       - "बाबा ने उसे पास बुलाया, और धीरे से कहा।"
+  - scene: banyan
+    take: close
+    cam: push
+    amb: birds
+    lines:
       - baba: "कल रात, तू तारों के नीचे था। तू अपनी माँ को, याद कर रहा था।"
   - scene: banyan
     cam: push
+    zoom: 1.2
     sprites:
-      - {name: foreigner, x: 540, y: 1690, h: 760, depth: 0.55}
+      - {name: foreigner, x: 540, y: 1720, h: 860, depth: 0.55}
     lines:
       - "वह सन्न रह गया।"
       - "फिर बाबा ने वह बीमारी भी बता दी, जिससे उसकी माँ गई थीं।"
   - scene: banyan
     take: side
     cam: push
-    halo: 0.6
+    halo: 0.5
     sprites:
-      - {name: foreigner, x: 175, y: 1760, h: 520, depth: 0.55, flip: true}
+      - {name: foreigner, x: 165, y: 1770, h: 560, depth: 0.55, flip: true}
     lines:
       - "उस पल, उसके भीतर कुछ टूट गया। वह फूट फूटकर रोया।"
       - "उसे लगा, जैसे वह बरसों बाद, अपने घर पहुँच गया हो।"
-  - scene: ashram
-    take: mid
+  - scene: veranda
+    take: wide
     cam: push
-    halo: 0.9
+    halo: 0.6
     lines:
       - "बाबा ने उसे नाम दिया, राम दास। और उसने, बाबा का प्रेम, सारी दुनिया तक पहुँचा दिया।"

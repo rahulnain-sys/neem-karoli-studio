@@ -8,47 +8,49 @@ description: |
   कमेंट में एक बार "राम" लिखिए 🙏
 hashtags: [RamNaam, SpiritualGyan, Motivation, AntarmanKiShanti]
 shots:
-  - scene: diyas
+  - scene: ocean
     take: close
     cam: push
-    amb: night
+    amb: river
     lines:
       - "रात को नींद नहीं आती ना?"
       - "कल क्या होगा, यही सोचता रहता है।"
-  - scene: hut
+  - scene: ocean
     take: mid
     cam: push
-    amb: night
+    amb: river
     lines:
       - "एक बात बता। आज तक जितनी चिंता की, उससे क्या बदला?"
       - "जो होना था, वही हुआ। तू बस थक गया।"
-  - scene: river
+  - scene: ocean
+    take: close_r
     cam: push
     amb: river
     bell: true
     lines:
-      - "नदी को देख। वह कभी नहीं पूछती, कि सागर कितनी दूर है।"
-      - "बस बहती रहती है। और एक दिन, पहुँच जाती है।"
-  - scene: himalaya
-    take: close
+      - "इन लहरों को देख। हर लहर आती है, और चली जाती है।"
+      - "चिंता भी एक लहर है। तू सागर है, तू वहीं रहता है।"
+  - scene: ocean
+    take: wide
     cam: push
-    amb: wind
-    halo: 0.8
+    amb: river
     lines:
-      - "तू भी अपना काम कर, और फल राम पर छोड़ दे।"
+      - "तू अपना काम कर, और फल राम पर छोड़ दे।"
       - "राम नाम करने से, सब पूरा हो जाता है।"
-  - scene: ashram
+  - scene: ocean
     take: mid
     cam: push
+    amb: river
     bell: true
     eyes: closed
     lines:
       - "अभी, आँखें बंद कर। गहरी साँस ले।"
       - "और मन में बोल। राम। राम। राम।"
-  - scene: ashram
+  - scene: ocean
     take: close
     cam: pull
-    halo: 1.0
+    halo: 0.7
+    amb: river
     lines:
       - "देखा? मन हल्का हो गया।"
       - "जब भी डर लगे, यही करना। मैं यहीं हूँ बेटा।"

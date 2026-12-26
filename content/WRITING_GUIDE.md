@@ -2,8 +2,8 @@
 
 An episode is one YAML file in `content/episodes/NN-slug.yaml`. Two types:
 
-- `gyan`: Baba speaks to the viewer. Every plain line is spoken by Baba, lips in sync.
-- `story`: a narrator tells a story. Baba's own words are written as `- baba: "..."` in a shot with `take: close` or `mid`.
+- `gyan`: only Baba is on screen, speaking to the viewer with lips in sync, in every shot. No narrator, no extras, no empty scenery. Keep **one location for the whole video** and change the camera angle each shot, like a filmed discourse.
+- `story`: a narrator tells a story. Baba's own words are written as `- baba: "..."` in a shot with a speaking take. Change the location almost every shot, and never use the same water scene twice.
 
 ## Voice and honesty
 - Simple, warm, spoken Hindi. Short sentences (3-10 words). Commas create natural pauses.
@@ -25,14 +25,14 @@ description: |          # post caption, ends with a question for comments
 hashtags: [A, B]
 shots:                  # 5-9 shots, 4-13 seconds each
   - scene: ashram       # see list
-    take: close         # close | mid (lip-sync) | side (no lip-sync) | leave out for no Baba
+    take: close         # speaking: close close_r mid wide | silent: side stand back | leave out for no Baba (stories only)
     cam: push           # push pull left right up down still orbit
     eyes: closed        # optional: meditation
     halo: 0.8           # optional 0-1 divine glow
     bell: true          # optional temple bell on the cut
     amb: birds          # optional: river fire night birds train wind
     fx: [dust]          # optional override: dust embers fireflies petals rays rays_right mist steam birds
-    speed: 1.0          # optional pace, 0.85-1.1
+    mood: "soft, whispering, full of love"   # optional English acting note for this shot (use rarely)
     zoom: 1.0           # optional tighter background, 1.0-1.5
     mirror: true        # optional reverse angle of the set (automatic for the side take)
     pause: 0.3          # optional silence after the shot
@@ -43,10 +43,14 @@ shots:                  # 5-9 shots, 4-13 seconds each
       - baba: "..."
 ```
 
-**Scenes:** `ashram` (warm room, diyas) · `himalaya` (sunrise peaks) · `temple` (Kainchi-style hill temple) · `railway` (village track) · `kitchen` (bhandara kadhai) · `river` (mountain stream) · `hut` (village night) · `banyan` (golden satsang tree) · `diyas` (lamps on night water)
+**Takes:** `close` face, left angle · `close_r` face, right angle · `mid` waist up with teaching finger · `wide` full body on the takhat, blessing · `side` seated three-quarter, silent · `stand` standing wrapped in the blanket · `back` seen from behind, looking into the scene
 
-**Sprites** (typical `h`): `ticket` 830 · `soldier` 830 · `cook` 800 (x 215 in the kitchen) · `couple` 620 · `villagers` 620 · `foreigner` 640 · `devotees` 470 (backs, use y 1985 depth 0.85 with a `mid` take) · `train` 330 (y 1262 depth 0.28; add `to:` to make it move, `ease: false` for constant speed)
+**Scenes, land:** `veranda` (ashram veranda from the old photos) · `ashram` (warm room, diyas) · `gate` (stone gateway of Kainchi) · `temple` (orange hill shrine) · `himalaya` (sunrise peaks) · `banyan` (golden satsang tree) · `kitchen` (bhandara kadhai) · `village` (mud houses, well) · `hut` (village night) · `railway` · `warfront` (night battlefield)
 
-Do not put people in `river` or `diyas`: the foreground there is water. Baba works there only as `close` (his seat would float).
+**Scenes, water** (all with moving water): `kainchi` (stream below the temple) · `river` (valley river) · `rapids` (low, rushing) · `waterfall` · `pond` (lotuses, temple reflection) · `ocean` (sunrise beach, waves) · `ghat` (Ganga at dusk, boats) · `diyas` (lamps on night water). Match the word: समुद्र → `ocean`, तालाब → `pond`, गंगा → `ghat`, नदी → `kainchi`, `river` or `rapids`, झरना → `waterfall`.
 
-**Rhythm:** change scene or take every shot. Use `close` for the most important words, a scene without Baba for story action, `halo` only for the emotional peak.
+In `kainchi`, `river`, `rapids` and `waterfall` the foreground is water, so use only `close`, `close_r` or no people.
+
+**Sprites** (typical `h`): `ticket` 930 · `soldier` 930 · `cook` 900 (x 215 in the kitchen) · `couple` 620 · `villagers` 700 · `foreigner` 700 · `devotees` 480 (backs, y 1990 depth 0.85 with a `wide` take) · `train` 330 (y 1262 depth 0.28; add `to:` to make it move, `ease: false` for constant speed)
+
+**Rhythm:** 6-13 shots. Use close takes for the most important words, a scene without Baba for story action, `halo` only for the emotional peak.

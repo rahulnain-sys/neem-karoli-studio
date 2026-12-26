@@ -1,6 +1,6 @@
 """Render the reusable character library ("takes").
 
-    python blender/render_character.py close|mid|side [--resume | --preview DIR]
+    python blender/render_character.py close|close_r|mid|wide|side|stand|back [--resume]
 
 Each take = N head/body poses of a seamless loop. For every pose we render the full
 frame once, then only small crops for each mouth shape and blink state. The daily
@@ -14,20 +14,23 @@ from mathutils import Vector
 from PIL import Image
 import stage, baba
 
-TAKES = {
-    "close": dict(size=(900, 1000), cam=(-1.5, -10.5, 0.10), look=(-0.14, 0, -1.02), lens=86, mouths=True, n=24),
-    "mid": dict(size=(1000, 1000), cam=(1.0, -17.5, 1.1), look=(0, -0.2, -2.18), lens=80, mouths=True, n=24),
-    "side": dict(size=(900, 900), cam=(9.8, -13.2, 1.2), look=(0.0, -0.2, -2.25), lens=72, mouths=False, n=24),
+TAKES = {   # pose = what the hands do; every "mouths" take can speak
+    "close": dict(size=(900, 1000), pose="rest", cam=(-1.9, -11.0, 0.20), look=(-0.05, 0, -0.60), lens=86, mouths=True, n=16),
+    "close_r": dict(size=(900, 1000), pose="rest", cam=(4.4, -10.0, 0.30), look=(0.05, 0, -0.60), lens=86, mouths=True, n=16),
+    "mid": dict(size=(1000, 1000), pose="teach", cam=(0.8, -14.0, 0.40), look=(-0.05, -0.2, -1.42), lens=82, mouths=True, n=12),
+    "wide": dict(size=(1100, 1000), pose="bless", cam=(1.2, -18.0, 1.1), look=(0, -0.3, -2.28), lens=76, mouths=True, n=12),
+    "side": dict(size=(1000, 900), pose="rest", cam=(9.6, -13.4, 1.0), look=(0.1, -0.3, -2.35), lens=68, mouths=False, n=8),
+    "stand": dict(size=(560, 1100), pose="stand", cam=(5.0, -19.0, -1.0), look=(0, 0, -3.15), lens=80, mouths=False, n=6),
+    "back": dict(size=(560, 1100), pose="stand", cam=(-4.0, 19.0, -1.0), look=(0, 0, -3.15), lens=80, mouths=False, n=6, faceless=True),
 }
 name = sys.argv[1]
-preview = "--preview" in sys.argv
 T = TAKES[name]
 out = os.path.join(os.path.dirname(__file__), "..", "assets", "takes", name)
 os.makedirs(out, exist_ok=True)
 tmp = os.path.join(out, f"_tmp_{os.getpid()}.png")
 W, H = T["size"]
-s = stage.reset(W, H, 14 if preview else 16, transparent=True)
-b = baba.Baba(0.015, 1.0)
+s = stage.reset(W, H, 16, transparent=True)
+b = baba.Baba(0.015, 0.9, pose=T["pose"])
 stage.portrait_lights()
 cam = stage.camera(T["cam"], T["look"], T["lens"])
 
@@ -55,24 +58,11 @@ def shot(path, box=None):
     im.save(path, quality=90, method=5)
 
 
-if preview:
-    for i, m in ((0, "rest"), ):
-        t = time.time()
-        b.animate(0.1), b.set_eyes(0, squint=.3), b.set_mouth("smile")
-        shot(os.path.join(sys.argv[-1], f"take_{name}.webp"))
-        t2 = time.time()
-        b.animate(0.12)
-        shot(os.path.join(sys.argv[-1], f"take_{name}.webp"))
-        t3 = time.time()
-        b.set_mouth("a2")
-        shot(os.path.join(sys.argv[-1], f"take_{name}_m.webp"), region(.68, -1.0, -0.1, -1.2, -.24))
-        print("TIMES first", t2-t, "pose", t3-t2, "mouth", time.time()-t3)
-    os.remove(tmp)
-    sys.exit()
-
 meta_path = os.path.join(out, "take.json")
 mouths = list(baba.MOUTHS) if T["mouths"] else ["rest", "smile"]
-meta = dict(size=[W, H], n=T["n"], mouths=mouths, blinks=["half", "closed"], poses=[None]*T["n"])
+if T.get("faceless"):
+    mouths = ["rest"]
+meta = dict(size=[W, H], n=T["n"], mouths=mouths, blinks=[] if T.get("faceless") else ["half", "closed", "up"])
 part, parts = 0, 1
 if "--part" in sys.argv:
     part, parts = map(int, sys.argv[sys.argv.index("--part")+1].split("/"))
@@ -80,34 +70,25 @@ for i in range(part, T["n"], parts):
     t0 = time.time()
     ph = i/T["n"]
     b.animate(ph)
-    b.set_eyes(0, look=(1.5*np.sin(2*np.pi*ph*2), 0), squint=0.30+0.1*np.sin(2*np.pi*ph))
+    look = b.look_at(T["cam"]) if T["mouths"] else (0, 0)       # speaks to the viewer; in story shots looks ahead
+    b.set_eyes(0, look=look, squint=0.20+0.08*np.sin(2*np.pi*ph))
     b.set_mouth("rest")
-    mb = region(.68, -1.0, -0.1, -1.2, -.24)
-    eb = region(.56, -0.95, -0.6, -0.10, .31)
-    info = dict(mouth=mb, eyes=eb)
-    json.dump(info, open(f"{out}/p{i:02d}.json", "w"))
-    last = f"{out}/p{i:02d}_{mouths[-1]}.webp"
-    if "--patch-chest" in sys.argv:                # refresh only the collar/chest area of an existing take
-        cb = region(.80, -1.05, -.2, -1.95, -1.17)
-        shot(tmp+".webp", cb)
-        base, new = Image.open(f"{out}/p{i:02d}.webp").convert("RGBA"), Image.open(tmp+".webp").convert("RGBA")
-        w, h = new.size
-        e = np.minimum(np.minimum.outer(np.arange(h), np.full(w, 9e9)), np.minimum.outer(np.full(h, 9e9), np.minimum(np.arange(w), np.arange(w)[::-1])))
-        e = np.minimum(e, np.arange(h)[::-1][:, None])
-        a = np.asarray(base.crop(cb)).astype(float)
-        k = np.clip(e/10, 0, 1)[..., None]
-        base.paste(Image.fromarray((a*(1-k)+np.asarray(new)*k+.5).astype(np.uint8)), cb[:2])
-        base.save(f"{out}/p{i:02d}.webp", quality=93, method=5)
-        os.remove(tmp+".webp")
-        print(f"[{name}] patched {i+1}", flush=True)
-        continue
+    mb = region(.66, -1.05, -0.1, -1.20, -.12)
+    eb = region(.62, -0.98, -0.5, -0.11, .60)
+    json.dump(dict(mouth=mb, eyes=eb), open(f"{out}/p{i:02d}.json", "w"))
+    last = f"{out}/p{i:02d}_{mouths[-1]}.webp" if len(mouths) > 1 else f"{out}/p{i:02d}.webp"
     if "--resume" in sys.argv and os.path.exists(last):
         continue                                   # pick up an interrupted render
     shot(f"{out}/p{i:02d}.webp")
-    for k, q in (("half", 0.55), ("closed", 1.0)):
-        b.set_eyes(q, squint=0.3)
-        shot(f"{out}/p{i:02d}_{k}.webp", eb)
-    b.set_eyes(0, squint=0.3)
+    if not T.get("faceless"):
+        for k, q in (("half", 0.55), ("closed", 1.0)):
+            b.set_eyes(q, look=look, squint=0.2)
+            shot(f"{out}/p{i:02d}_{k}.webp", eb)
+        b.set_eyes(0, look=look, squint=0.05)
+        b.set_brow(1)
+        shot(f"{out}/p{i:02d}_up.webp", eb)
+        b.set_brow(0)
+        b.set_eyes(0, look=look, squint=0.2)
     for m in mouths[1:]:
         b.set_mouth(m)
         shot(f"{out}/p{i:02d}_{m}.webp", mb)

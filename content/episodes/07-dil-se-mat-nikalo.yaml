@@ -19,30 +19,29 @@ shots:
     take: mid
     cam: push
     amb: birds
-    sprites:
-      - {name: devotees, x: 540, y: 1985, h: 470, depth: 0.85}
     lines:
       - "क्रोध आता है, तो आने दे। वह बादल है, चला जाएगा।"
       - "पर एक भूल मत करना। किसी को, अपने दिल से मत निकालना।"
-  - scene: ashram
+  - scene: banyan
+    take: close_r
     cam: push
+    amb: birds
     bell: true
     lines:
       - "दिल एक दीया है। जब तू किसी के लिए दरवाज़ा बंद करता है, तो अँधेरा, तेरे ही घर में होता है।"
-  - scene: himalaya
-    take: close
+  - scene: banyan
+    take: wide
     cam: push
-    halo: 0.8
-    amb: wind
+    amb: birds
     lines:
       - "जिसने तुझे चोट दी, वह भी भीतर से दुखी है।"
       - "उसे समझाना पड़े, तो समझा। दूर रहना पड़े, तो दूर रह।"
       - "पर मन में, उसके लिए प्रेम रख।"
-  - scene: diyas
-    take: mid
-    cam: push
-    halo: 0.7
-    amb: night
+  - scene: banyan
+    take: close
+    cam: pull
+    halo: 0.6
+    amb: birds
     bell: true
     lines:
       - "आज रात, जिससे रूठा है, उसके लिए एक प्रार्थना कर।"

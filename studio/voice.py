@@ -1,106 +1,220 @@
-"""Hindi narration: neural TTS (Kokoro, Apache-2.0) + mastering + forced alignment."""
-import os, re, hashlib, json, urllib.request
+"""Hindi speech: a designed, consistent voice for Baba and the narrator, mastering, and forced alignment.
+
+Two engines:
+  natural  VoxCPM2 (Apache-2.0). Human-like, expressive, 48 kHz. ~5 GB download, ~6 GB RAM, works on CPU.
+  light    Kokoro (Apache-2.0). Small and quick, but plainly synthetic. For weak machines.
+Both voices were designed from a text description; they are nobody's real voice.
+"""
+import os, re, sys, glob, hashlib, json, time, urllib.request
 import numpy as np, soundfile as sf
-from scipy.signal import butter, sosfilt, fftconvolve
+from scipy.signal import butter, sosfilt, fftconvolve, resample_poly
 from . import hindi
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS = os.environ.get("BABA_MODELS", os.path.join(ROOT, ".cache", "models"))
-BASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
-SR = 24000
+SR = 48000
+REF = os.path.join(ROOT, "assets", "voices")
 
-VOICES = {   # speaker -> model voice, speed, pitch factor, EQ warmth, room
-    "narrator": dict(voice="hm_psi", speed=0.93, pitch=1.0, warm=1.5, room=0.05),
-    "narrator_f": dict(voice="hf_alpha", speed=0.92, pitch=1.0, warm=1.0, room=0.05),
-    "baba": dict(voice="hm_omega", speed=0.90, pitch=0.90, warm=3.5, room=0.13),
+BABA_REF = "बेटा, इतना परेशान क्यों है? भगवान को पाना कठिन नहीं है। बस, सबसे प्रेम कर। सबकी सेवा कर। और राम का नाम लेता रह।"
+NARR_REF = "बात बहुत पुरानी है। एक रात, अचानक बाबा उनके घर आए। और फिर जो हुआ, उस पर किसी को यकीन नहीं हुआ।"
+REF_TEXT = {"baba": BABA_REF, "narrator": NARR_REF}
+
+VOICES = {   # role -> mastering + light-engine settings
+    "narrator": dict(kokoro="hm_psi", speed=0.93, pitch=1.0, warm=1.5, room=0.030),
+    "baba": dict(age=0.94, kokoro="hm_omega", speed=0.90, pitch=0.90, warm=2.5, room=0.055),
 }
-_k = None
+KOKORO = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+VOX = "openbmb/VoxCPM2"
+_m = {}
+
+
+def settings():
+    from .pipeline import CFG
+    return CFG.get("voice", {})
+
+
+def engine():
+    return os.environ.get("BABA_VOICE") or settings().get("engine", "natural")
+
+
+def reference(role):
+    """(audio path, transcript) of the chosen audition, e.g. baba_c."""
+    name = settings().get(role, {"baba": "baba_c", "narrator": "narrator_a"}[role])
+    return os.path.join(REF, name+".flac"), REF_TEXT[role]
+
+
+# ------------------------------------------------------------------ models
+def _get(url, path, size=0):
+    if os.path.exists(path) and os.path.getsize(path) >= size:
+        return
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path+".part"
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "neem-karoli-studio"})) as r, open(tmp, "wb") as o:
+        while chunk := r.read(1 << 20):
+            o.write(chunk)
+    os.replace(tmp, path)
 
 
 def ensure_models():
-    os.makedirs(MODELS, exist_ok=True)
-    for f, size in (("kokoro-v1.0.onnx", 3e8), ("voices-v1.0.bin", 2e7)):
-        p = os.path.join(MODELS, f)
-        if os.path.exists(p) and os.path.getsize(p) > size:
-            continue
-        print(f"  downloading Hindi voice model {f} (first run only)...", flush=True)
-        tmp = p+".part"
-        with urllib.request.urlopen(BASE+f) as r, open(tmp, "wb") as o:
-            while chunk := r.read(1 << 20):
-                o.write(chunk)
-        os.replace(tmp, p)
+    if engine() == "light":
+        for f, size in (("kokoro-v1.0.onnx", 3e8), ("voices-v1.0.bin", 2e7)):
+            _get(KOKORO+f, os.path.join(MODELS, f), size)
+        return
+    d = os.path.join(MODELS, "voxcpm2")
+    done = os.path.join(d, ".complete")
+    if os.path.exists(done):
+        return
+    print("  downloading the natural Hindi voice (about 5 GB, first run only)...", flush=True)
+    with urllib.request.urlopen(f"https://huggingface.co/api/models/{VOX}/tree/main?recursive=1") as r:
+        files = [f for f in json.load(r) if f["type"] == "file" and not re.search(r"\.(md|png|jpg|gitattributes)$|^assets/", f["path"])]
+    for f in files:
+        _get(f"https://huggingface.co/{VOX}/resolve/main/{f['path']}", os.path.join(d, f["path"]), f["size"])
+        if f["size"] > 1e8:
+            print(f"    {f['path']} ok", flush=True)
+    open(done, "w").close()
 
 
-def _model():
-    global _k
-    if _k is None:
+def _vox():
+    if "vox" not in _m:
+        ensure_models()
+        os.environ.setdefault("TQDM_DISABLE", "1")
+        import torch, warnings, logging
+        warnings.filterwarnings("ignore")
+        logging.disable(logging.INFO)
+        if not hasattr(torch.jit, "script"):            # removed in the newest torch; VoxCPM only uses it as a decorator
+            torch.jit.script = lambda f=None, *a, **k: f if f is not None else (lambda g: g)
+        torch.set_num_threads(os.cpu_count() or 4)
+        from voxcpm import VoxCPM
+        _m["vox"] = VoxCPM.from_pretrained(os.path.join(MODELS, "voxcpm2"), load_denoiser=False, optimize=False)
+    return _m["vox"]
+
+
+def release():
+    """Free the speech model before the picture workers start."""
+    if _m:
+        _m.clear()
+        import gc
+        gc.collect()
+
+
+def _natural(text, role, mood):
+    import torch
+    wav, tr = reference(role)
+    n = len(re.sub(r"[^\u0900-\u097f]", "", text))
+    best = None
+    for seed in (11, 23, 47, 5):
+        torch.manual_seed(seed+int(hashlib.sha1(text.encode()).hexdigest()[:6], 16) % 1000)
+        if mood:
+            a = _vox().generate(text=f"({mood}){text}", reference_wav_path=wav, cfg_value=2.0, inference_timesteps=10)
+        else:
+            a = _vox().generate(text=text, prompt_wav_path=wav, prompt_text=tr, reference_wav_path=wav, cfg_value=2.0, inference_timesteps=10)
+        a = trim(np.asarray(a, np.float32))
+        rate = n/(voiced(a)+1e-6)                        # characters per voiced second: catches skipped or looping speech
+        miss = max(0, 9.0-rate, rate-22.0)
+        if best is None or miss < best[0]:
+            best = (miss, a)
+        if miss == 0:
+            break
+    return best[1]
+
+
+def _light(text, role, mood):
+    if "k" not in _m:
         ensure_models()
         import kokoro_onnx
-        _k = kokoro_onnx.Kokoro(os.path.join(MODELS, "kokoro-v1.0.onnx"), os.path.join(MODELS, "voices-v1.0.bin"))
-    return _k
-
-
-def trim(a, th=0.006, pad=0.03):
-    e = np.convolve(np.abs(a), np.ones(240)/240, "same") > th
-    if not e.any():
-        return a
-    i = np.where(e)[0]
-    p = int(pad*SR)
-    return a[max(0, i[0]-p):i[-1]+p]
-
-
-def speak(text, who, speed=1.0):
-    """One phrase -> mono float32 @24k, cached on disk."""
-    v = VOICES[who]
-    key = hashlib.sha1(json.dumps([text, v, speed, 3], sort_keys=True).encode()).hexdigest()[:16]
-    c = os.path.join(ROOT, ".cache", "tts", key+".wav")
-    if os.path.exists(c):
-        return sf.read(c, dtype="float32")[0]
-    say = text.replace("॥", "।").replace("—", ", ").replace("…", ", ")
-    a, _ = _model().create(say, voice=v["voice"], speed=float(np.clip(v["speed"]*speed/v["pitch"], .5, 2)), lang="hi")
-    a = np.asarray(a, np.float32)
-    if v["pitch"] != 1:                       # deeper, older timbre: resample (pace is pre-compensated)
+        _m["k"] = kokoro_onnx.Kokoro(os.path.join(MODELS, "kokoro-v1.0.onnx"), os.path.join(MODELS, "voices-v1.0.bin"))
+    v = VOICES[role]
+    a, _ = _m["k"].create(text, voice=v["kokoro"], speed=float(v["speed"]/v["pitch"]), lang="hi")
+    a = resample_poly(np.asarray(a, np.float32), 2, 1)
+    if v["pitch"] != 1:
         n = int(len(a)/v["pitch"])
-        a = np.interp(np.linspace(0, len(a)-1, n), np.arange(len(a)), a).astype(np.float32)
-    a = trim(a)
-    os.makedirs(os.path.dirname(c), exist_ok=True)
-    sf.write(c, a, SR)
+        a = np.interp(np.linspace(0, len(a)-1, n), np.arange(len(a)), a)
+    return trim(a.astype(np.float32))
+
+
+# ------------------------------------------------------------------ audio helpers
+def _env(a, w=480):
+    return np.sqrt(np.convolve(a.astype(np.float64)**2, np.ones(w)/w, "same"))
+
+
+def voiced(a):
+    e = _env(a, 960)
+    return (e > .10*np.percentile(e, 95)).mean()*len(a)/SR
+
+
+def trim(a, pad=0.04):
+    e = _env(a)
+    i = np.where(e > max(.004, .035*np.percentile(e, 98)))[0]
+    if not len(i):
+        return a
+    p = int(pad*SR)
+    a = a[max(0, i[0]-p):i[-1]+p].copy()
+    f = int(.012*SR)
+    a[:f] *= np.linspace(0, 1, f)
+    a[-f:] *= np.linspace(1, 0, f)
     return a
 
 
+def speak(text, who, mood=None):
+    """A run of sentences by one speaker -> mono float32 @48k, cached on disk."""
+    eng = engine()
+    ref = reference(who)[0] if eng == "natural" else VOICES[who]
+    key = hashlib.sha1(json.dumps([text, who, mood, eng, os.path.basename(ref) if isinstance(ref, str) else ref, 7], sort_keys=True).encode()).hexdigest()[:16]
+    c = os.path.join(ROOT, ".cache", "tts", key+".flac")
+    if os.path.exists(c):
+        return age(sf.read(c, dtype="float32")[0], who)
+    say = text.replace("॥", "।").replace("—", ", ").replace("…", ", ")
+    a = (_natural if eng == "natural" else _light)(say, who, mood)
+    a = a/(np.percentile(_env(a), 95)+1e-6)*.16          # same loudness for every clip
+    a = np.clip(a, -.99, .99).astype(np.float32)
+    os.makedirs(os.path.dirname(c), exist_ok=True)
+    sf.write(c, a, SR, format="FLAC")
+    return age(a, who)
+
+
+def age(a, who):
+    """Play Baba back a touch slower and lower: an older, larger voice."""
+    k = VOICES[who].get("age", 1.0)
+    if k == 1.0 or engine() == "light":
+        return a
+    n = int(len(a)/k)
+    return np.interp(np.linspace(0, len(a)-1, n), np.arange(len(a)), a).astype(np.float32)
+
+
 def master(a, who):
-    """High-pass, warmth, gentle compression, small room."""
+    """Broadcast-style polish: rumble filter, warmth, gentle levelling, a breath of room."""
     v = VOICES[who]
-    a = sosfilt(butter(2, 70, "hp", fs=SR, output="sos"), a)
-    a = a+(10**(v["warm"]/20)-1)*sosfilt(butter(1, 230, "lp", fs=SR, output="sos"), a)
-    a = a+0.22*sosfilt(butter(1, 3200, "hp", fs=SR, output="sos"), a)
-    env = np.sqrt(np.convolve(a**2, np.ones(960)/960, "same"))+1e-5
-    a = a*(np.maximum(env, .03)/.12)**-0.35
-    n = int(.9*SR)
-    ir = np.random.default_rng(1).normal(size=n)*np.exp(-np.arange(n)/(.20*SR))
-    ir = sosfilt(butter(2, [250, 4200], "bp", fs=SR, output="sos"), ir)
+    a = sosfilt(butter(2, 65, "hp", fs=SR, output="sos"), a)
+    a = a+(10**(v["warm"]/20)-1)*sosfilt(butter(1, 220, "lp", fs=SR, output="sos"), a)
+    env = _env(a, 2400)+1e-5
+    a = a*(np.maximum(env, .03)/.12)**-0.22
+    n = int(.8*SR)
+    ir = np.random.default_rng(1).normal(size=n)*np.exp(-np.arange(n)/(.16*SR))
+    ir = sosfilt(butter(2, [250, 4500], "bp", fs=SR, output="sos"), ir)
     ir /= np.sqrt((ir**2).sum())
-    wet = fftconvolve(a, ir)[:len(a)]
-    a = a+v["room"]*wet
-    return (a/(np.abs(a).max()+1e-6)*.9).astype(np.float32)
+    a = a+v["room"]*fftconvolve(a, ir)[:len(a)]
+    return (a/(np.percentile(_env(a), 95)+1e-6)*.20).astype(np.float32)
 
 
+# ------------------------------------------------------------------ alignment
 def align(a, text, hop=0.01):
     """Viterbi alignment of the phoneme string to the audio.
     Returns words [(word, t0, t1)] and phones [(viseme, t0, t1)] in seconds."""
+    a = resample_poly(a, 1, 2)
+    sr = SR//2
     words = [w for w in text.split() if re.search("[\u0900-\u097f]", w)]
     seq, owner = [], []
     for i, w in enumerate(words):
         for p in hindi.phones(w):
             seq.append(p)
             owner.append(i)
-    H = int(hop*SR)
+    H = int(hop*sr)
     T = max(1, len(a)//H)
     w = np.hanning(512)
     pad = np.pad(a, (256, 768))
     fr = np.stack([pad[t*H:t*H+512]*w for t in range(T)])
     S = np.abs(np.fft.rfft(fr))**2+1e-10
-    f = np.fft.rfftfreq(512, 1/SR)
+    f = np.fft.rfftfreq(512, 1/sr)
     e = 10*np.log10(S.sum(1))
     e = np.clip((e-np.percentile(e, 4))/(np.percentile(e, 94)-np.percentile(e, 4)+1e-6), 0, 1.1)
     hf = S[:, f > 3200].sum(1)/S.sum(1)
@@ -130,7 +244,7 @@ def align(a, text, hop=0.01):
     for n in range(N):
         silent = states[n][0] is None
         lo = 0 if silent else max(1, int(exp[n]*.3))
-        hi = int(.9/hop) if silent else max(lo+2, int(exp[n]*2.6)+2)
+        hi = int(1.6/hop) if silent else max(lo+2, int(exp[n]*2.6)+2)
         ds = np.arange(lo, hi+1)
         pen = (0.05*ds**.5 if silent else 2.4*np.log(np.maximum(ds, .7)/exp[n])**2)
         c0, c1 = max(0, int(prog[n]-.35*T-60)), min(T, int(prog[n]+.35*T+60))

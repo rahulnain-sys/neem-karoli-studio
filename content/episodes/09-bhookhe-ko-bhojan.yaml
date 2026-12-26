@@ -23,27 +23,24 @@ shots:
     lines:
       - "मंदिर के बाहर जो भूखा बैठा था, उसे देखा तूने?"
       - "भगवान, वहीं बैठे थे।"
-  - scene: kitchen
-    cam: pull
-    amb: fire
-    sprites:
-      - {name: cook, x: 215, y: 1640, h: 800, depth: 0.5}
-    lines:
-      - "जब किसी भूखे के पेट में रोटी जाती है, तो सबसे पहले, हनुमान जी मुस्कुराते हैं।"
-  - scene: banyan
-    take: mid
+  - scene: temple
+    take: close_r
     cam: push
     amb: birds
-    sprites:
-      - {name: devotees, x: 540, y: 1985, h: 470, depth: 0.85}
+    lines:
+      - "जब किसी भूखे के पेट में रोटी जाती है, तो सबसे पहले, हनुमान जी मुस्कुराते हैं।"
+  - scene: temple
+    take: wide
+    cam: push
+    amb: birds
     lines:
       - "सेवा करते समय, यह मत पूछ, कि वह कौन है, किस जाति का है।"
       - "भूख की कोई जाति नहीं होती। और प्रेम की भी नहीं।"
-  - scene: himalaya
+  - scene: temple
     take: close
     cam: pull
-    halo: 1.0
-    amb: wind
+    halo: 0.7
+    amb: birds
     bell: true
     lines:
       - "आज बस एक काम कर। किसी एक को, अपने हाथ से खिला दे।"
