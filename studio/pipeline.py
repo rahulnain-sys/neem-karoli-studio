@@ -338,20 +338,28 @@ def calm(s):
     return s["t0"]+min(ok, key=lambda j: 4*talk(s["mouths"][j])+abs(j/n-.45))/FPS
 
 
+def face_light(img):
+    """Average brightness where his face is in a close-up."""
+    return float((img[520:1130, 330:750] @ np.array((.114, .587, .299), np.float32)).mean())
+
+
 def cover_shot(tl):
     """The close-up with the best light on his face and the most colour around him."""
     def score(s):
         f = picture(tl, calm(s))
-        face, place = f[520:1130, 330:750], f[300:1100]
-        light = face @ np.array((.114, .587, .299), np.float32)
-        return min(float(light.mean()), .46)+.5*float((place.max(-1)-place.min(-1)).mean())
+        place = f[300:1100]
+        return min(face_light(f), .46)+.5*float((place.max(-1)-place.min(-1)).mean())
     faces = [s for s in tl["shots"] if s.get("take") in ("front", "left", "right", "low") and s.get("eyes") != "closed"]
     return max(faces, key=score) if faces else next((s for s in tl["shots"] if s.get("take")), tl["shots"][0])
 
 
 def cover(tl, path, shot=None):
     s = tl["shots"][shot-1] if shot else cover_shot(tl)
-    img = compose.shot_frame(dict(s, fx=[]), calm(s)-s["t0"])      # no petals or sparks across his face
+    t, s = calm(s)-s["t0"], dict(s, fx=[])             # no petals or sparks across his face
+    img = compose.shot_frame(s, t)
+    dim = .43/max(face_light(img), .1)
+    if dim > 1 and s.get("take") in compose.CLOSE:     # a cover is seen small: more light on him in a dim place
+        img = compose.shot_frame(dict(s, expose=s.get("expose", 1.0)*min(2.0, dim**2.2)), t)
     img = compose.blend_text(img, text.brand(CFG["channel"], ""), 190, .95)
     st = text.hook(tl["hook"], 124)
     img = compose.blend_text(img, st, 1610-st.shape[0]/2)
