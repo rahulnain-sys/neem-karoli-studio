@@ -71,6 +71,30 @@ def under(V, out, blanket, faces, gap=.085):
     return V
 
 
+def tuck_in(D, blanket, faces, rows=44, gap=.11):
+    """Standing: folds of the dhoti that came through the blanket at the back are drawn in below it."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    from scipy.ndimage import gaussian_filter, maximum_filter
+    t = BVHTree.FromPolygons([tuple(p) for p in blanket], [tuple(int(i) for i in f) for f in faces])
+    axis = np.array([0, np.median(D[:, 1]), 0])
+    d = axis-D*[1, 1, 0]
+    L = np.linalg.norm(d, axis=1)
+    d /= L[:, None]
+    a = np.zeros(len(D))
+    for i, (p, q) in enumerate(zip(D, d)):
+        h = t.ray_cast(Vector(p), Vector(q), float(L[i]))
+        if h[0] is not None and h[3] < .8:                       # the blanket lies between this point and the body
+            a[i] = h[3]+gap
+            continue
+        h = t.ray_cast(Vector(p), Vector(-q), gap)
+        if h[0] is not None:
+            a[i] = gap-h[3]
+    g = a.reshape(-1, rows)
+    g = np.maximum(g, gaussian_filter(maximum_filter(g, (7, 5), mode=("wrap", "nearest")), (2.5, 2), mode=("wrap", "nearest")))
+    return D+d*g.reshape(-1, 1)
+
+
 class Figure:
     def __init__(self, pose="seated", style="shoulder", density=1.0, fuzz=0, clothes=True):
         import bpy
@@ -129,7 +153,10 @@ class Figure:
         for kind, V, Q in trims+([edge] if edge else []):
             m = cotton if kind == "cloth" else mat("button", (.50, .42, .30), .35)
             self.trims.append((make_mesh(kind, V, Q, m), np.asarray(V, float)))
-        self.dhoti = _smooth(make_mesh("dhoti", o["dhoti"], o["dhoti_f"], cotton), 1, .018, 0)
+        dv = np.asarray(o["dhoti"], float)
+        if pose.startswith("stand"):
+            dv = tuck_in(dv, np.asarray(o["blanket"], float), o["blanket_f"])
+        self.dhoti = _smooth(make_mesh("dhoti", dv, o["dhoti_f"], cotton), 1, .018, 0)
         w, h = o["size"]
         self.blanket = make_mesh("blanket", o["blanket"], o["blanket_f"], outfit.wool_material(w, h))
         l = self.blanket.data.uv_layers.new(name="UV")
