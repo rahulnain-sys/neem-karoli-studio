@@ -350,7 +350,8 @@ def cover_shot(tl):
 
 
 def cover(tl, path, shot=None):
-    img = picture(tl, calm(tl["shots"][shot-1] if shot else cover_shot(tl)))
+    s = tl["shots"][shot-1] if shot else cover_shot(tl)
+    img = compose.shot_frame(dict(s, fx=[]), calm(s)-s["t0"])      # no petals or sparks across his face
     img = compose.blend_text(img, text.brand(CFG["channel"], ""), 190, .95)
     st = text.hook(tl["hook"], 124)
     img = compose.blend_text(img, st, 1610-st.shape[0]/2)
