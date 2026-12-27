@@ -31,6 +31,7 @@ raga: yaman             # bhupali (peace) | yaman (love, evening) | bhairav (daw
 source: "..."           # where the story / teaching comes from
 description: |          # post caption, ends with a question for comments
 hashtags: [A, B]
+cover: 9                # optional: number of the shot to use for the cover; otherwise the best-lit close-up is picked
 shots:
   - place: van_dhara.b  # one exact view (place.letter) ...
                         # ... or  place: van_dhara        -> director picks an unused angle of that place

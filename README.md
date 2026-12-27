@@ -23,6 +23,7 @@ The first run also sets up Python packages and downloads the free Hindi voice mo
 ./run.sh places        # every place and camera angle, and how often it was used
 ./run.sh 04            # make (or re-make) one episode
 ./run.sh -n 2          # make 2 instead of 3
+./run.sh cover 04      # make only the cover again (it picks the best-lit close-up; `cover: 9` in a script names a shot)
 ./run.sh review 04     # check a finished video: one frame per shot, jumps, flashing, loudness
 ./run.sh check         # validate scripts and show their length (new scripts are voiced first: a few minutes each)
 ./run.sh write -n 3    # have Claude write 3 new scripts (needs the `claude` CLI)

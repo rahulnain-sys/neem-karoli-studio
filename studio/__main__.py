@@ -4,6 +4,7 @@
    python -m studio list            -> show the library and what is already done
    python -m studio check [ids]     -> validate scripts and print durations (new scripts are voiced first)
    python -m studio review 04       -> check a finished video: contact sheet + jumps, flashing, loudness
+   python -m studio cover 04        -> make only the cover picture again
    python -m studio places          -> show every place, its views, tags and how often it was used
    python -m studio write [-n 3]    -> have Claude write new scripts into the library"""
 import argparse, datetime, glob, json, os
@@ -62,6 +63,17 @@ def main():
                 continue
             sheet, bad = review.review(v)
             print(f"{'✗' if bad else '✔'} {ep}: {'; '.join(bad) or 'no problems found'}   {os.path.relpath(sheet, ROOT)}", flush=True)
+        return
+    if cmd == "cover":
+        from . import review
+        for p in [resolve(q) for q in a.what[1:]]:
+            v = review.newest(name(p))
+            if not v:
+                raise SystemExit(f"{name(p)}: no video in output/ yet")
+            ep = pipeline.load(p)
+            path = os.path.join(os.path.dirname(v), "cover.jpg")
+            pipeline.cover(pipeline.build(ep), path, ep.get("cover"))
+            print(f"✔ {os.path.relpath(path, ROOT)}", flush=True)
         return
     if cmd == "places":
         from . import director, library as lib

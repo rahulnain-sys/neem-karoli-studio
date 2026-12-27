@@ -30,6 +30,7 @@ shots:
       - "पर एक भूल मत करना। किसी को, अपने दिल से मत निकालना।"
   - place: ghat_raat.b
     take: front
+    expose: 1.35
     cam: push
     bell: true
     lines:
@@ -51,6 +52,8 @@ shots:
       - "पर मन में, उसके लिए प्रेम रख।"
   - place: kuti.c
     take: left
+    x: 450              # he covers the lamp niche behind him
+    size: 1.1
     cam: push
     bell: true
     lines:

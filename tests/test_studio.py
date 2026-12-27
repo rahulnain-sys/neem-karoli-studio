@@ -125,6 +125,15 @@ class Light(unittest.TestCase):
                     self.assertEqual(right > 0, q["light"]["sun_az"] > 0, f"{r}.{v}")
 
 
+class Cover(unittest.TestCase):
+    def test_moment_has_open_eyes_and_quiet_lips(self):
+        talk, rest = ("a3", "a3", 0.0), ("rest", "smile", .4)
+        s = dict(t0=10.0, dur=100/24, blinks=[1.0 if 60 <= j < 66 else 0.0 for j in range(103)],
+                 mouths=[rest if 50 <= j < 54 or 60 <= j < 70 else talk for j in range(103)])
+        j = round((pipeline.calm(s)-10)*24)
+        self.assertTrue(50 <= j < 54 or 66 <= j < 70, j)
+
+
 class Look(unittest.TestCase):
     def test_captions_fit_the_frame(self):
         c = text.caption(("परेशान", "क्यों", "है", "बेटा?"), 1)

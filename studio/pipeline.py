@@ -41,6 +41,8 @@ def validate(ep):
         e.append("type must be 'story' or 'gyan'")
     if ep.get("raga", "bhupali") not in music.RAGAS:
         e.append(f"raga must be one of {list(music.RAGAS)}")
+    if ep.get("cover") and ep["cover"] not in range(1, len(ep.get("shots") or [])+1):
+        e.append("cover must be the number of a shot")
     used, known = [], set(compose.TAKES) | {"talk", "gesture"}
     for i, s in enumerate(ep.get("shots") or [], 1):
         k, _, v = str(s.get("place", "")).partition(".")
@@ -318,23 +320,37 @@ def produce(path, outdir, preview=False):
         raise SystemExit("ffmpeg failed")
     os.replace(tmp, video)
     os.remove(wav)
-    c = ep.get("cover_time")
-    s = next((s for s in tl["shots"] if s.get("take") in ("front", "left", "right")), next((s for s in tl["shots"] if s.get("take")), tl["shots"][0]))
-    cover(tl, s["t0"]+min(1.2, s["dur"]/2) if c is None else c, os.path.join(out, "cover.jpg"))
+    cover(tl, os.path.join(out, "cover.jpg"), ep.get("cover"))
     post(ep, os.path.join(out, "post.txt"))
     director.remember(ep["id"], tl["plates"])
     print(f"  ✔ {os.path.relpath(video, ROOT)}  ({(time.time()-t0)/60:.1f} min)", flush=True)
     return video
 
 
-def cover(tl, t, path):
-    s = next((s for s in reversed(tl["shots"]) if s["t0"] <= t), tl["shots"][0])
-    if s.get("eyes") != "closed":                      # never catch him mid-blink
-        i = int((t-s["t0"])*FPS)
-        open_ = [j for j, b in enumerate(s["blinks"]) if b == 0 and j < s["dur"]*FPS-15]
-        if open_:
-            t = s["t0"]+min(open_, key=lambda j: abs(j-i))/FPS
-    img = picture(tl, t)
+def calm(s):
+    """A good moment for a still picture of a shot: eyes open, lips at rest, away from the cuts."""
+    if not s.get("mouths"):
+        return s["t0"]+min(1.2, s["dur"]/2)
+    n, quiet = int(s["dur"]*FPS), ("rest", "smile")
+    talk = lambda m: (1-m[2])*(m[0] not in quiet)+m[2]*(m[1] not in quiet)
+    a, b = int(.7*FPS), n-int(.6*FPS)
+    ok = [j for j in range(a, max(a+1, b)) if s.get("eyes") == "closed" or not s["blinks"][j]] or [n//2]
+    return s["t0"]+min(ok, key=lambda j: 4*talk(s["mouths"][j])+abs(j/n-.45))/FPS
+
+
+def cover_shot(tl):
+    """The close-up with the best light on his face and the most colour around him."""
+    def score(s):
+        f = picture(tl, calm(s))
+        face, place = f[520:1130, 330:750], f[300:1100]
+        light = face @ np.array((.114, .587, .299), np.float32)
+        return min(float(light.mean()), .46)+.5*float((place.max(-1)-place.min(-1)).mean())
+    faces = [s for s in tl["shots"] if s.get("take") in ("front", "left", "right", "low") and s.get("eyes") != "closed"]
+    return max(faces, key=score) if faces else next((s for s in tl["shots"] if s.get("take")), tl["shots"][0])
+
+
+def cover(tl, path, shot=None):
+    img = picture(tl, calm(tl["shots"][shot-1] if shot else cover_shot(tl)))
     img = compose.blend_text(img, text.brand(CFG["channel"], ""), 190, .95)
     st = text.hook(tl["hook"], 124)
     img = compose.blend_text(img, st, 1610-st.shape[0]/2)
