@@ -159,6 +159,7 @@ def bake(D, E, skin, out):
     tint(.62*M["brow"], S*.24)
     tint(.90*M["nostril"]*(z < 7.42), S*[.16, .10, .09])
     rough = .60+.05*ss(8.35, 8.8, z)+.05*ss(.45, .7, ax)*ss(7.9, 8.2, z)-.12*nose-.08*fore*ss(.7, .3, ax)-.05*cheek+.10*M["stubble"]+.06*M["hair"]+.14*(m3-.5)+.08*(m4-.5)-.10*M["lips"]+.10*crease
+    rough += .26*np.clip(1.6*blob((.61, -1.05, 7.79), (.162, .40, .20)), 0, 1)      # no glare at the outer end of the brows: from afar it reads as spectacles
     # to pictures, bleeding a little over the island edges
     def picture(v, fill):
         im = np.full((SIZE*SIZE,)+v.shape[1:], fill, np.float32)
