@@ -49,6 +49,7 @@ shots:
     size: 1.08          # optional: larger or smaller; go above 1.05 when he stands off-centre, or the edge of the blanket shows
     horizon: 0.34       # optional: height of the horizon behind him (0 top, 1 bottom)
     zoom: 1.15          # optional: how much of the place is seen (above 1 = more)
+    expose: 1.5         # optional: more light on Baba in a dim place
     cast:               # optional people and props (stories only), each with side and dist in metres
       - {name: couple, side: -0.4, dist: 3.4}
       - {name: sainik, side: 0.8, to: 0.4, time: 2}      # walks from side to `to`

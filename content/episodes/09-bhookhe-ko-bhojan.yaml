@@ -32,6 +32,7 @@ shots:
   - place: rasoi.a
     take: front
     cam: push
+    expose: 1.6         # the kitchen is dim: more light on his face
     lines:
       - "जब किसी भूखे के पेट में रोटी जाती है, तो सबसे पहले, हनुमान जी मुस्कुराते हैं।"
   - place: gaon.a

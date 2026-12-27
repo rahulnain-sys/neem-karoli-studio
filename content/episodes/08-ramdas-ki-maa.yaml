@@ -68,7 +68,7 @@ shots:
     lines:
       - "उसे लगा, जैसे वह बरसों बाद, अपने घर पहुँच गया हो।"
   - place: dham.a
-    take: sit_bless
+    take: bless
     cam: push
     halo: 0.6
     lines:
