@@ -45,7 +45,7 @@ library (pre-rendered, in this repo)                    ▼
   cast: 11 people / groups and a steam engine        original tanpura / bansuri score + ambience ─┘
 ```
 
-- **Baba** is a full 3D model: an anatomical body and face fitted to reference pictures, about 80,000 individual hairs, cotton and a tartan wool blanket that were draped on him by cloth simulation. The pictures were only measured; no photo is used as a texture and no photo is animated. He is an animated character, not a deepfake.
+- **Baba** is a full 3D model. His head was solved from twelve photographs and archive film: 468 points and the head outline in every picture, one shape for all of them. Wrinkles, brows, moustache and beard follow lines traced on the photos (`blender/traces.py`). He has pore-level skin, about 150,000 individual hairs, a cotton kurta and the blanket he wore by the river at Kainchi, draped by cloth simulation. The pictures were only measured; no photo is used as a texture and no photo is animated. He is an animated character, not a deepfake.
 - **Performances** (`assets/takes`): face from the front, left, right, below and in profile; blessing, teaching and namaste gestures; seated on his takht or a mat from five sides; standing from four. Each stores its light in five separate layers, so the same performance can be lit by sunrise, moonlight or a kitchen fire.
 - **Places** (`assets/plates`, picture: `library/catalogue.jpg`): 89 places with 261 camera angles. Rivers, waterfalls, ponds, lakes, sea, mountains, forests, caves, fields, roads, railway, night skies are cut from real 360° panoramas; there are also 3D sets of the Kainchi temple, gate, ashram, bhandara kitchen, village, ghat, train and more. Water flows, clouds drift, leaves stir, flames flicker.
 - **No repeats**: a video never shows the same view twice, and `content/usage.json` remembers what earlier videos used.
@@ -61,7 +61,8 @@ library (pre-rendered, in this repo)                    ▼
 | Scripts | `content/episodes/*.yaml`, format in `content/WRITING_GUIDE.md` |
 | Voice choice | `voice:` in `config.yaml` (listen to `assets/voices`) |
 | Places and angles | `library/locations.yaml` (real landscapes), `library/sets.yaml` + `blender/sets.py` (3D sets) |
-| Baba, cast, props | `blender/hero.py`, `poses.py`, `outfit.py`, `takes.py`, `people.py`, `props.py` |
+| Baba's face and skin | `blender/hero.py`, `traces.py`, `skin.py`; check with `blender/portrait.py DIR --draft` (five fixed views) |
+| Baba's poses and clothes, cast, props | `blender/poses.py`, `outfit.py`, `takes.py`, `people.py`, `props.py` |
 
 The 3D side needs `./run.sh setup-3d` once (Blender's Python module and about 4 GB of free source material; Python 3.13, 12 GB RAM). `./run.sh build-assets` then renders whatever is missing: 5-10 minutes per performance and 1-2 minutes per set view on 4 CPU cores, far less with a GPU.
 

@@ -166,8 +166,8 @@ def run(name, preview=None, samples=18):
         im = Image.open(png).convert("RGBA")
         save(im, base+".webp")
         light_map(exr, np.asarray(im), base+"_light.webp")
-        mb = head_box(fig, cam, W, H, .72, -1.50, -.55, 6.38, 7.44)
-        eb = head_box(fig, cam, W, H, .72, -1.42, -.95, 7.58, 8.16)
+        mb = head_box(fig, cam, W, H, .78, -1.66, -.55, 6.38, 7.57)         # up to the cheeks, which rise with a smile
+        eb = head_box(fig, cam, W, H, .72, -1.52, -.95, 7.57, 8.16)
         json.dump(dict(mouth=mb, eyes=eb), open(base+".json", "w"))
         for t in mouths if full else []:
             fig.head.set(hero.face(t), turn, gz, only=("beard", "moust"))

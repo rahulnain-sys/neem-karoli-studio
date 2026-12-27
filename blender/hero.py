@@ -1,71 +1,40 @@
-"""Baba, production model: anatomical head fitted to reference pictures, sculpted folds, painted skin, real hair.
+"""Baba, production model: anatomical head fitted to photographs, sculpted folds, painted skin, real hair.
 
-The reference pictures were only measured (proportions, wrinkle and hair lines). No photo pixels are used anywhere.
-Lines below are traced in the pixel coordinates of the front / three-quarter reference and projected on the surface
-through the camera recovered for that picture.
+The head shape was solved from twelve photographs of Neem Karoli Baba plus a profile from old film: 468 face points and the
+head outline in every picture, one shape for all of them (each photo has its own camera and expression). The photographs
+were only measured; no photo pixels are used anywhere. Wrinkles, brows, moustache and beard follow lines traced on the
+photos (traces.py) and projected on the surface through the recovered cameras.
 """
-import os, json
+import glob, hashlib, json, os
 import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation as Rot
 import human as H
+import traces
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(os.path.dirname(HERE), ".cache", "3d")
-DIST = 24.0
-# recovered cameras: rotation vector, image offset, scale (pixels per decimetre)
+# macro sliders of the body, and camera (rotation, offset, log scale, 1/distance) + expression recovered for each photo
 REF = json.load(open(os.path.join(HERE, "baba_shape.json")))
 UNITS = "expression/units/caucasian/"
 
+
+
+def cached(name, *sources):
+    """Path of a cache file that is renewed whenever the code or data behind it changes; older versions are removed."""
+    k = hashlib.md5()
+    for f in ("hero.py", "traces.py", "baba_shape.npz", "baba_shape.json")+sources:
+        with open(os.path.join(HERE, f), "rb") as q:
+            k.update(q.read())
+    stem, ext = os.path.splitext(name)
+    p = os.path.join(CACHE, f"{stem}-{k.hexdigest()[:8]}{ext}")
+    if not os.path.exists(p):
+        for old in glob.glob(os.path.join(CACHE, f"{stem}-*{ext}")):
+            os.remove(old)
+    return p
+
+
 ss = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
-
-
-# ---------------------------------------------------------------- traced lines (front picture unless noted)
-FOLDS = [   # points, depth, width (dm), raised rim, end taper
-    # smile folds
-    (("f", [(436, 330), (422, 341), (405, 355), (390, 372), (381, 392)]), .024, .052, .10, .6),
-    (("f", [(522, 341), (531, 353), (540, 370), (547, 391)]), .022, .050, .10, .6),
-    # forehead
-    (("f", [(398, 188), (430, 184), (462, 188), (492, 198), (522, 200), (552, 200), (574, 208)]), .0062, .016, .5, .9),
-    (("f", [(362, 224), (390, 209), (420, 203), (452, 206), (482, 215), (507, 222), (532, 223), (562, 229)]), .0072, .017, .5, .9),
-    (("f", [(462, 216), (486, 226), (506, 233), (536, 238), (560, 246)]), .0046, .015, .4, .9),
-    (("f", [(420, 166), (455, 168), (490, 176), (530, 179)]), .0045, .015, .4, .9),
-    # frown
-    (("f", [(499, 229), (497, 240), (491, 251)]), .0022, .018, .3, .8),
-    (("f", [(504, 242), (508, 253), (511, 263)]), .0022, .018, .3, .8),
-    (("f", [(461, 274), (484, 279), (510, 284)]), .004, .022, .3, .7),
-    # crow's feet
-    (("f", [(347, 261), (366, 268), (388, 270)]), .012, .016, .5, .8),
-    (("f", [(343, 274), (364, 275), (387, 273)]), .009, .015, .4, .8),
-    (("f", [(352, 291), (371, 284), (389, 277)]), .009, .015, .4, .8),
-    (("f", [(346, 246), (362, 256), (378, 264)]), .007, .014, .4, .8),
-    (("f", [(612, 312), (601, 306), (590, 301)]), .011, .015, .5, .8),
-    (("f", [(609, 325), (599, 316), (588, 306)]), .009, .015, .4, .8),
-    (("f", [(613, 298), (604, 298), (594, 296)]), .008, .014, .4, .8),
-    # under the eyes
-    (("f", [(384, 281), (404, 290), (430, 292), (456, 284)]), .017, .022, .5, .7),
-    (("f", [(376, 290), (399, 300), (430, 303), (458, 296)]), .010, .020, .4, .8),
-    (("f", [(521, 299), (543, 311), (570, 314), (594, 306)]), .016, .022, .5, .7),
-    (("f", [(525, 309), (547, 322), (575, 325), (598, 317)]), .009, .020, .4, .8),
-    # upper-lid folds: heavy, hooded
-    (("f", [(389, 262), (406, 256), (428, 257), (449, 266), (462, 275)]), .020, .024, .8, .6),
-    (("f", [(523, 290), (540, 284), (562, 285), (580, 292), (592, 300)]), .020, .024, .8, .6),
-    # nostril wings
-    (("f", [(447, 327), (436, 335), (431, 347), (435, 357)]), .016, .024, .3, .8),
-    (("f", [(518, 332), (525, 341), (527, 352), (523, 361)]), .014, .022, .3, .8),
-    # cheek line and chin
-    (("f", [(405, 318), (384, 332), (366, 350)]), .005, .040, .1, .9),
-    (("f", [(558, 336), (569, 349), (577, 364)]), .005, .036, .1, .9),
-    (("f", [(441, 431), (470, 438), (503, 437)]), .018, .040, .3, .8),
-]
-BULGES = [("f", (403, 318), .010, .20), ("f", (562, 336), .009, .19)]
-BROW_R = [(370, 262), (378, 250), (392, 240), (408, 237), (427, 241), (446, 251), (464, 262), (477, 268), (466, 270), (448, 265), (428, 257), (409, 252), (394, 254), (381, 261)]
-BROW_L = [(516, 277), (532, 274), (553, 270), (574, 270), (588, 277), (598, 289), (596, 298), (585, 289), (568, 283), (546, 282), (529, 283)]
-MOUST = [(384, 396), (388, 381), (402, 369), (424, 363), (446, 366), (462, 376), (480, 384), (499, 382), (516, 377), (530, 384), (543, 397), (548, 410), (541, 422), (527, 415), (506, 404), (480, 399), (455, 394), (430, 392), (406, 397), (391, 405)]
-LIPS = [(424, 398), (452, 399), (478, 405), (505, 412), (530, 419), (512, 424), (488, 424), (460, 417), (438, 409)]
-BEARD_F = [(312, 255), (322, 285), (327, 312), (336, 336), (352, 356), (367, 372), (379, 388), (386, 402), (400, 413), (425, 420), (450, 428), (478, 434), (508, 433), (532, 427), (548, 414),
-           (559, 400), (575, 388), (589, 368), (598, 345), (606, 318), (622, 318), (612, 420), (570, 495), (520, 528), (470, 540), (415, 530), (345, 500), (290, 410), (298, 300)]
-BEARD_S = [(1152, 132), (1168, 142), (1176, 172), (1186, 200), (1206, 226), (1228, 240), (1244, 247), (1250, 262), (1264, 271), (1325, 269), (1345, 330), (1290, 342), (1225, 338), (1180, 312), (1150, 278), (1147, 235), (1152, 180)]
 
 
 def smooth_line(p, n=60):
@@ -79,20 +48,22 @@ def smooth_line(p, n=60):
 
 
 class Camera:
+    """Where a photo was taken from, relative to the head."""
+
     def __init__(self, view):
-        p = np.array(REF["pf" if view == "f" else "ps"])
-        self.R, self.t, self.s = Rot.from_rotvec(p[:3]).as_matrix(), p[3:5], p[5]
-        self.c = np.array([0, -.4, 7.6])
-        self.eye = self.c+self.R.T @ [0, -DIST, 0]
+        p = np.array(REF["views"][view]["p"])
+        self.R, self.t, self.s, self.k = Rot.from_rotvec(p[:3]).as_matrix(), p[3:5], float(np.exp(p[5])), p[6]
+        self.c = np.array(REF["centre"])
+        self.eye = self.c-self.R[1]/self.k
 
     def project(self, x):
         q = (x-self.c) @ self.R.T
-        d = 1+q[:, 1]/DIST
+        d = 1+q[:, 1]*self.k
         return np.stack([q[:, 0]/d, -q[:, 2]/d], 1)*self.s+self.t
 
     def ray(self, uv):
         u = (np.asarray(uv, float)-self.t)/self.s
-        d = np.stack([u[:, 0], np.full(len(u), DIST), -u[:, 1]], 1) @ self.R
+        d = np.stack([u[:, 0], np.full(len(u), 1/self.k), -u[:, 1]], 1) @ self.R
         return self.eye, d/np.linalg.norm(d, axis=1, keepdims=True)
 
 
@@ -164,15 +135,9 @@ class Surface:
 
 
 # ---------------------------------------------------------------- shape
-TWEAK = {   # small artistic corrections on top of the measured shape: rounder, healthier cheeks, a finer nose tip
-    "nose/nose-volume-decr": .30, "nose/nose-point-width-decr": .30, "cheek/l-cheek-volume-incr": .22, "cheek/r-cheek-volume-incr": .22,
-    "head/head-fat-incr": .10,
-}
-
-
 def low_shape():
     off = np.load(os.path.join(HERE, "baba_shape.npz"))["offset"].astype(np.float64)
-    return H.apply(H.apply(H.base()[0], REF["macro"])+off, TWEAK)
+    return H.apply(H.base()[0], REF["macro"])+off
 
 
 def unit(*names, w=1.0):
@@ -191,7 +156,8 @@ def expressions():
         "brow_up": both("eyebrows-*-up"), "brow_in": both("eyebrows-*-inner-up"), "brow_down": both("eyebrows-*-down"),
         "smile": unit("mouth-corner-puller"), "open": unit("mouth-open"), "pucker": unit("mouth-protusion"), "purse": unit("mouth-pursing"),
         "stretch": unit("mouth-retraction"), "press": unit("mouth-compression"), "part": unit("mouth-parling"),
-        "lip_up": unit("mouth-upward-retraction"), "photo": sum(unit(k, w=w) for k, w in REF["photo_expression"].items()),
+        "lip_up": unit("mouth-upward-retraction"),
+        "calm": sum(unit(n, w=w) for n, w in zip(REF["units"], REF["calm"])),            # his usual expression: the average of the photographs
     }
 
 
@@ -207,7 +173,7 @@ def head_faces(v):
 
 def build(level=3, force=False, lo=None):
     """High-resolution neutral head, expression offsets and painted masks (cached for Baba; `lo` = another body shape)."""
-    p = os.path.join(CACHE, f"hero_L{level}.npz")
+    p = cached(f"head{level}.npz")
     if lo is None and os.path.exists(p) and not force:
         return dict(np.load(p))
     ids0, q0, uv0 = head_faces(low_shape())
@@ -219,6 +185,9 @@ def build(level=3, force=False, lo=None):
     X = expressions()
     for k, d in X.items():
         out["x_"+k] = (subdivide((lo+d)[ids], q, level)[0]-N).astype(np.float32)
+    for k, v in ({} if other else REF["views"]).items():              # the face as it was in each photo
+        d = sum(unit(n, w=w) for n, w in zip(REF["units"], v["e"]))
+        out["v_"+k] = (subdivide((lo+d)[ids], q, level)[0]-N).astype(np.float32)
     for m in ("ears", "lips", "eyelids", "inside-mouth"):
         w = H.mask(m)[ids]
         out["m_"+m] = subdivide(np.c_[w, w, w], q, level)[0][:, 0].astype(np.float32)
@@ -236,14 +205,16 @@ def build(level=3, force=False, lo=None):
 
 
 # ---------------------------------------------------------------- sculpting and painting
-def region(view, polys, uv, soft=3.0, res=3):
-    """Soft inside-ness (0..1) of projected points in traced polygons."""
+def region(view, polys, uv, soft):
+    """Soft inside-ness (0..1) of projected points in traced polygons; `soft` in photo pixels."""
     import cv2
-    im = np.zeros((1100*res, 1450*res), np.uint8)
+    W, H_ = traces.SIZE[view]
+    k = 1500/W
+    im = np.zeros((int(H_*k), int(W*k)), np.uint8)
     for p in polys:
-        cv2.fillPoly(im, [np.round(smooth_closed(p)*res).astype(np.int32)], 255)
-    im = cv2.GaussianBlur(im.astype(np.float32)/255, (0, 0), soft*res)
-    x = np.clip(np.round(uv*res).astype(int), 0, [im.shape[1]-1, im.shape[0]-1])
+        cv2.fillPoly(im, [np.round(smooth_closed(p)*k).astype(np.int32)], 255)
+    im = cv2.GaussianBlur(im.astype(np.float32)/255, (0, 0), max(soft*k, .6))
+    x = np.clip(np.round(uv*k).astype(int), 0, [im.shape[1]-1, im.shape[0]-1])
     return im[x[:, 1], x[:, 0]]
 
 
@@ -255,100 +226,221 @@ def smooth_closed(p, n=160):
 
 
 def scalp(N):
-    """Cropped grey hair: full at the sides and back, receded in front, thin on the crown."""
+    """Cropped grey hair: full at the sides and back, bald in front and over the crown (hairline traced on photo 10)."""
     c = np.array([0, -.42, 7.95])
     q = N-c
     az = np.degrees(np.arctan2(np.abs(q[:, 0]), -q[:, 1]))                  # 0 front, 90 side, 180 back
     z = N[:, 2]
-    start = 66+34*ss(8.15, 8.72, z)+10*ss(8.6, 8.95, z)
-    d = ss(start-9, start+13, az)
-    r = np.linalg.norm(q/np.array([.78, 1.0, .95]), axis=1)
-    top = ss(8.45, 8.85, z)
-    d = np.maximum(d, .07*ss(8.35, 8.75, z)*ss(30, 75, az+40*top))             # faint fuzz over the dome
-    crown = np.linalg.norm((N-np.array([0, .18, 8.83]))/np.array([.50, .62, .42]), axis=1)
-    d = d*(.13+.87*ss(.55, 1.25, crown))
+    start = np.interp(z, *HAIRLINE)+15*(value_noise(N*3.7, 41, 3)-.5)
+    d = ss(start-15, start+24, az)**1.25                                      # thins out gradually, no hard edge
+    d = np.maximum(d, .06*ss(8.35, 8.75, z)*ss(30, 75, az))                    # faint fuzz over the dome
+    crown = np.linalg.norm((N-np.array([0, .10, 8.93]))/np.array([.52, .66, .42]), axis=1)
+    d = d*(.10+.90*ss(.60, 1.30, crown))
     low = 7.06+.30*ss(140, 95, az)
     d = d*ss(low-.10, low+.12, z)
-    side = ss(90, 74, az)*ss(7.95, 7.70, z)                                 # below the temple the sideburn (beard) takes over
+    side = ss(90, 74, az)*ss(7.80, 7.55, z)                                 # below the temple the sideburn (beard) takes over
     return np.clip(d*(1-side), 0, 1)
 
 
+HAIRLINE = (7.55, 7.85, 8.10, 8.35, 8.55, 8.75, 8.95), (66, 65, 63, 67, 78, 96, 112)          # height -> angle from the front where the hair begins
+
+
 class Tracer:
-    """Moves lines and regions drawn on the reference pictures onto the neutral head."""
+    """Moves lines and regions drawn on the photographs onto the neutral head."""
 
     def __init__(self, D):
-        self.N, self.F = D["N"].astype(np.float64), D["F"]
-        self.P = self.N+D["x_photo"]                                  # face as it was in the picture
-        self.surf = Surface(self.P, self.F)
-        self.nP, self.nN = normals(self.P, self.F), normals(self.N, self.F)
-        self.cam = {k: Camera(k) for k in "fs"}
-        self.uv = {k: c.project(self.P) for k, c in self.cam.items()}
-        self.face = {}
-        for k, c in self.cam.items():
-            d = self.P-c.eye
+        self.D, self.N, self.F = D, D["N"].astype(np.float64), D["F"]
+        self.nN = normals(self.N, self.F)
+        self.views = {}
+
+    def view(self, k):
+        if k not in self.views:
+            P, cam = self.N+self.D["v_"+k], Camera(k)
+            d = P-cam.eye
             d /= np.linalg.norm(d, axis=1, keepdims=True)
-            self.face[k] = -(d*self.nP).sum(1)                        # 1 = facing the camera
+            self.views[k] = cam, Surface(P, self.F), cam.project(P), -(d*normals(P, self.F)).sum(1)      # last: 1 = facing the camera
+        return self.views[k]
 
     def line(self, view, pts, n=70):
-        o, d = self.cam[view].ray(smooth_line(pts, n))
-        t, b = self.surf.cast(o, d)
+        cam, surf, _, _ = self.view(view)
+        o, d = cam.ray(smooth_line(pts, n))
+        t, b = surf.cast(o, d)
         k = t >= 0
-        return (self.N[self.surf.tri[t[k]]]*b[k][..., None]).sum(1)
+        return (self.N[surf.tri[t[k]]]*b[k][..., None]).sum(1)
 
-    def fill(self, view, polys, soft=3.0, facing=(.05, .30)):
-        return region(view, polys, self.uv[view], soft)*ss(*facing, self.face[view])
+    def fill(self, view, polys, soft=.02, facing=(.05, .30)):
+        cam, _, uv, f = self.view(view)
+        return region(view, polys, uv, soft*cam.s)*ss(*facing, f)
 
 
 def mirror_max(N, w, tree=None):
     """Symmetrise a mask: right and left get whichever side was seen better."""
     t = tree or cKDTree(N)
     d, j = t.query(N*[-1, 1, 1])
-    return np.maximum(w, np.where(d < .03, w[j], 0))
+    return np.maximum(w, np.where(d < .08, w[j], 0))
+
+
+# fleshy volumes of the nose: (centre, radii); bridge, tip and wings as triangulated from the front and three-quarter photos
+NOSE = [((0.032, -1.641, 7.320), (0.100, 0.121, 0.102)), ((-0.152, -1.533, 7.392), (0.069, 0.09, 0.083)), ((0.177, -1.523, 7.392), (0.069, 0.09, 0.083))]
+BRIDGE = [(0.013, -1.513, 7.651, 0.068), (0.028, -1.62, 7.377, 0.096)]
+
+
+def fleshy_nose(N, F, n, open_, hole):
+    """Rounded tip, full wings and a broad bridge, blended into the head along its normals."""
+    def smin(a, b, k):
+        h = np.maximum(k-np.abs(a-b), 0)/k
+        return np.minimum(a, b)-h*h*h*k/6
+
+    def ellipsoid(p, c, r):
+        q = p-np.array(c)
+        k0, k1 = np.linalg.norm(q/r, axis=1), np.linalg.norm(q/np.square(r), axis=1)
+        return k0*(k0-1)/np.maximum(k1, 1e-9)
+    w = ss(.46, .27, np.linalg.norm((N-[.03, -1.60, 7.45])/[1.05, 1, 1.25], axis=1))
+    w = w*(open_ < .2)*ss(.004, .060, hole)                             # hole = distance to the inside of the nostrils
+    parts = NOSE+[(tuple(np.array(BRIDGE[0][:3])*(1-t)+np.array(BRIDGE[1][:3])*t), (BRIDGE[0][3]*(1-t)+BRIDGE[1][3]*t,)*3) for t in np.linspace(0, 1, 9)]
+    i = np.where(w > 0)[0]
+    t = np.zeros(len(N))
+    for _ in range(14):
+        x = N[i]+n[i]*t[i][:, None]
+        d = t[i].copy()
+        for c, r in parts:
+            d = smin(d, ellipsoid(x, c, np.array(r)), .05)
+        t[i] = np.clip(t[i]-.7*d, -.02, .16)
+    d = n*(np.maximum(t, 0)*w)[:, None]
+    skin_ = hole > .012                                                  # the nostrils only follow their surroundings, so their rims never crumple
+    k, o = i[skin_[i]], i[~skin_[i]]
+    q, j = cKDTree(N[k]).query(N[o], 40)
+    g = np.exp(-(q/.05)**2)+1e-9
+    d[o] = (d[k][j]*g[..., None]).sum(1)/g.sum(1, keepdims=True)*w[o][:, None]
+    return relax(F, d, 9)
+
+
+def relax(F, a, times):
+    """Average a per-vertex quantity with its neighbours."""
+    from scipy.sparse import coo_matrix
+    e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 3]], F[:, [3, 0]]])
+    A = coo_matrix((np.ones(2*len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (len(a),)*2).tocsr()
+    A.data[:] = 1
+    k = np.asarray(A.sum(1))
+    lone = k[:, 0] == 0
+    for _ in range(times):
+        b = (A @ a)/np.maximum(k, 1)
+        b[lone] = a[lone]
+        a = .5*a+.5*b
+    return a
+
+
+def fleshy_ears(N, F, n, ear):
+    """Deeper folds inside the ear and long, soft lobes."""
+    w = relax(F, np.clip(ear*1.3, 0, 1)[:, None], 6)[:, 0]
+    d = .85*(N-relax(F, N, 34))*w[:, None]
+    for sd in (-1, 1):
+        k = (ear > .4) & (N[:, 0]*sd > 0)
+        lo = N[k, 2].min()
+        d += n*(.026*ss(lo+.27, lo+.05, N[:, 2])*w*(N[:, 0]*sd > 0))[:, None]
+    d = relax(F, d, 3)
+    soft = relax(F, n, 10)
+    soft /= np.linalg.norm(soft, axis=1, keepdims=True)+1e-9
+    for sd in (-1, 1):                                                   # the rim is paper-thin where it meets the head: give it body, or its back shows through
+        r = np.linalg.norm((N-[.665*sd, -.515, 7.775])/[1.25, 1, 1.1], axis=1)
+        d += soft*(.034*np.exp(-(r/.105)**2))[:, None]
+    return d
+
+
+def full_cheeks(N, ns):
+    """Soft flesh of the cheeks: full beside the nose and over the smile folds, as in every photograph."""
+    ax = np.abs(N[:, 0]-.01)
+    w = np.exp(-((ax-.47+.55*(N[:, 2]-7.36))/.165)**2-((N[:, 2]-7.37)/.185)**2)*ss(-.75, -1.1, N[:, 1])
+    j = .55*np.exp(-((ax-.52)/.20)**2-((N[:, 2]-6.98)/.17)**2)*ss(-.55, -.9, N[:, 1])
+    return ns*(.012*w+.005*j)[:, None]
+
+
+def eye_hollows(N, ns):
+    """Deep corners between the eyes and the root of the nose."""
+    ax = np.abs(N[:, 0]-.012)
+    return -ns*(.024*np.exp(-((ax-.108)/.036)**2-((N[:, 2]-7.725)/.095)**2)*ss(-1.05, -1.20, N[:, 1]))[:, None]
+
+
+def nostrils(T, n):
+    """Vertices inside the nose: their outward view is blocked right in front of them."""
+    from mathutils import Vector
+    N = T.N
+    k = np.where(np.linalg.norm(N-[.03, -1.55, 7.38], axis=1) < .34)[0]
+    t = Surface(N, T.F).tree
+    hit = [t.ray_cast(Vector(N[i]+n[i]*.006), Vector(n[i]), .16)[0] is not None for i in k]
+    return k[np.array(hit)]
+
+
+def crease(d, w, a, depth, rim):
+    """Height of a fold at distance d from its line: a valley with a raised rim."""
+    x = d/w
+    return depth*a*(-np.exp(-x**2)+rim*np.exp(-((x-1.9)/1.0)**2))
 
 
 def details(D, force=False, level=3):
     """Sculpted displacement and region masks on the neutral head (cached)."""
-    p = os.path.join(CACHE, f"hero_detail_L{level}.npz")
+    p = cached(f"detail{level}.npz")
     if os.path.exists(p) and not force:
         return dict(np.load(p))
     T = Tracer(D)
     N, n = T.N, T.nN
-    h = np.zeros(len(N))
+    hole = cKDTree(N[nostrils(T, n)]).query(N)[0]
+    out = {"d": fleshy_nose(N, T.F, n, D["m_inside-mouth"], hole)+fleshy_ears(N, T.F, n, np.clip(D["m_ears"].astype(float), 0, 1))}
+    ns = relax(T.F, n, 16)                                             # calm directions: folds must not follow every tiny curl of the surface
+    ns /= np.linalg.norm(ns, axis=1, keepdims=True)
+    out["ns"] = ns
+    out["hollow"] = ss(.002, .030, ((relax(T.F, N, 24)-N)*ns).sum(1))        # how deep a spot lies below its surroundings
+    out["d"] = out["d"]+full_cheeks(N, ns)+eye_hollows(N, ns)
+    # what a smile adds: cheeks rise and round out, the folds beside the nose deepen
+    ax = np.abs(N[:, 0]-.01)
+    apple = np.exp(-((ax-.44)/.17)**2-((N[:, 2]-7.42)/.16)**2)*ss(-.75, -1.1, N[:, 1])
+    grin = ns*(.050*apple)[:, None]+np.array([0, 0, .030])*apple[:, None]
     fine = np.zeros(len(N))
-    for (view, pts), depth, width, rim, taper in FOLDS:
-        L = T.line(view, pts)
-        d, j = cKDTree(L).query(N, distance_upper_bound=width*5)
-        ok = np.isfinite(d)
-        t = j[ok]/max(1, len(L)-1)
-        a = np.sin(np.pi*np.clip(t, .02, .98))**taper
-        x = d[ok]/width
-        v = -np.exp(-x**2)+rim*np.exp(-((x-1.9)/1.0)**2)
-        same = (n[ok]*n[cKDTree(N).query(L[j[ok]])[1]]).sum(1) > .2
-        h[ok] += depth*a*v*same
-        if depth < .02:
-            fine[ok] += a*np.exp(-x**2)*same
+    low_, high = np.zeros(len(N)), np.zeros(len(N))                    # where folds meet, the deepest one wins instead of adding up
     tree = cKDTree(N)
-    for view, c, amt, r in BULGES:
-        q = T.line(view, [c, (c[0]+.5, c[1]), (c[0]+1, c[1])], 3)[0]
-        d = np.linalg.norm(N-q, axis=1)
-        h += amt*np.exp(-(d/r)**2)
+    lines, meta = [], []
+    for (view, pts), depth, width, rim, taper, ink in traces.FOLDS:
+        L = T.line(view, pts, 90)
+        lines.append(np.concatenate([L, np.repeat(L[-1:], 90-len(L), 0)]))
+        meta.append((depth, width, rim, taper, ink))
+        d, j = cKDTree(L).query(N, distance_upper_bound=max(width, .012)*5)
+        ok = np.isfinite(d)
+        a = np.sin(np.pi*np.clip(j[ok]/max(1, len(L)-1), .02, .98))**taper
+        same = ss(.30, .80, (n[ok]*ns[tree.query(L[j[ok]])[1]]).sum(1))
+        if width >= .016:                                              # broad folds are sculpted, fine ones go to the skin texture
+            c = crease(d[ok], width, a, depth, rim)*same
+            low_[ok], high[ok] = np.minimum(low_[ok], c), np.maximum(high[ok], c)
+            if width > .043:
+                grin[ok] += ns[ok]*(.55*c)[:, None]
+        fine[ok] += np.exp(-(d[ok]/max(width, .012))**2)*a*same*min(1, depth/.010)
+    h = (low_+high)*ss(.018, .075, hole)                                 # nothing is carved into the rims of the nostrils
+    out["grin"] = grin*ss(.018, .075, hole)[:, None]
+    out["lines"], out["linemeta"] = np.array(lines), np.array(meta)
     M = {}
-    M["brow"] = np.maximum(T.fill("f", [BROW_R], 1.6), T.fill("f", [BROW_L], 1.6))
-    M["moust"] = T.fill("f", [MOUST], 2.2)
-    M["lips"] = T.fill("f", [LIPS], 1.6)
-    bf, bs = T.fill("f", [BEARD_F], 5.0, (.10, .45)), T.fill("s", [BEARD_S], 4.0, (.10, .45))
+    M["brow"] = np.maximum(*[T.fill(q[0], [q[1]], .010) for q in (traces.BROW_R, traces.BROW_L)])
+    M["nostril"] = 1-ss(.0, .030, hole)
+    M["moust"] = T.fill(traces.MOUST[0], [traces.MOUST[1]], .016)*ss(.020, .065, hole)
+    for c, r in NOSE:                                                    # nothing grows on the nose itself
+        M["moust"] = M["moust"]*ss(1.04, 1.24, np.linalg.norm((N+out["d"]-c)/r, axis=1))
+    low = T.fill(traces.LOWER_LIP[0], [traces.LOWER_LIP[1]], .018)
+    M["lips"] = np.maximum(np.clip(D["m_lips"].astype(float), 0, 1), low)
+    h += .008*ss(.1, .9, low)
+    thick = np.max([T.fill(v, [q], .055, (.02, .35)) for v, q in traces.BEARD], 0)
     ear = np.clip(D["m_ears"].astype(float), 0, 1)
     ear = np.maximum(ear, 1-ss(.02, .075, cKDTree(N[ear > .3]).query(N)[0]))                          # ear plus a small margin
     M["ear"] = ear
-    M["beard"] = mirror_max(N, np.maximum(bf, bs), tree)*(1-M["lips"])*(1-ss(.10, .6, ear))*ss(6.60, 6.74, N[:, 2]-.55*ss(-.95, -.35, N[:, 1]))
+    bare = (1-M["lips"])*(1-ss(.10, .6, ear))*ss(6.42, 6.58, N[:, 2]-.55*ss(-.95, -.35, N[:, 1]))
+    M["beard"] = mirror_max(N, thick, tree)*bare
+    M["stubble"] = np.maximum(mirror_max(N, T.fill(traces.STUBBLE[0], [traces.STUBBLE[1]], .06, (.02, .30)), tree)*bare, M["beard"])
     M["hair"] = scalp(N)*(1-ss(.05, .5, ear))
-    out = {"h": h.astype(np.float32), "fine": np.clip(fine, 0, 1).astype(np.float32), **{k: v.astype(np.float32) for k, v in M.items()}}
+    out.update({"h": h, "fine": np.clip(fine, 0, 1), **M})
+    out = {k: np.asarray(v, np.float32) for k, v in out.items()}
     np.savez(p, **out)
     return out
 
 
 # ---------------------------------------------------------------- skin colour
-SKIN = np.array([.415, .200, .112])
+SKIN = np.array([.372, .184, .100])
 
 
 def value_noise(p, seed=0, octaves=4, gain=.5):
@@ -491,7 +583,7 @@ TONES = {   # chance of a dark hair, light range, dark colour
 
 
 def hair_groups(D, E, density=1.0, seed=7, look=None):
-    """All hair as {name: (Strands, colours, radius profile)}. `look` recolours and restyles it for other people."""
+    """All hair as {name: (Strands, colours, radius)}. `look` recolours and restyles it for other people."""
     look = look or {}
     tone = TONES[look.get("tone", "baba")]
     rng = np.random.default_rng(seed)
@@ -499,42 +591,63 @@ def hair_groups(D, E, density=1.0, seed=7, look=None):
     nN = normals(N, F)
     T = Tracer(D)
     G = {}
-    grey = lambda n, p_dark, lo=(.50, .47, .43), hi=(.86, .84, .80), dk=(.030, .026, .024): np.where(
-        (rng.random(n) < p_dark)[:, None], np.array(dk)*rng.uniform(.5, 2.4, (n, 1)), np.array(lo)+(np.array(hi)-lo)*rng.random((n, 1)))
-    if tone:
-        pd, lo_, hi_, dk_ = tone
-        plain = grey
-        grey = lambda n, p_dark, lo=None, hi=None, dk=None: plain(n, np.broadcast_to(pd, np.shape(p_dark)) if np.ndim(p_dark) else pd, lo_, hi_, dk_)
-    # eyebrows: hairs sweep out along the arch
-    for k, poly, s_, in0, out0 in (("brow_r", BROW_R, -1, (480, 268), (369, 263)), ("brow_l", BROW_L, 1, (514, 277), (600, 290))):
-        w = T.fill("f", [poly], 1.3)
-        q = Strands(N, F, nN, w**1.5, 1050*max(density, .4)*look.get("brow", 1), rng)
-        a, b = T.line("f", [in0, (in0[0]+.6*s_, in0[1]), (in0[0]+1.2*s_, in0[1])], 3)[0], T.line("f", [out0, (out0[0]-.6*s_, out0[1]), (out0[0]-1.2*s_, out0[1])], 3)[0]
-        t = np.clip(((q.root-a)@(b-a))/((b-a)@(b-a)), 0, 1)[:, None]
-        flow = (b-a)/np.linalg.norm(b-a)+np.array([0, 0, 1])*(1.0-2.1*t)
-        q.grow(flow, .10, .052+.026*np.sin(np.pi*t[:, 0]), rng, 5, .08, .13)
-        G[k] = (q, grey(len(q.root), .90, dk=(.040, .032, .028)), .00056)
+
+    def mix(n, dark, lo=(.60, .575, .54), hi=(.97, .955, .93), dk=(.020, .016, .014), mid=.18):
+        """White, silver and iron-grey hairs; `dark` = share of hairs that are still dark."""
+        if tone:
+            dark, lo, hi, dk = tone
+        u = rng.random(n)
+        c = np.array(lo)+(np.array(hi)-lo)*rng.random((n, 1))**.8
+        c = np.where((u < dark+(1-dark)*mid)[:, None], c*rng.uniform(.30, .70, (n, 1)), c)               # some greys in between
+        return np.where((u < dark)[:, None], np.array(dk)*rng.uniform(.5, 2.6, (n, 1)), c)
+    # eyebrows: dark, thick and low, a few white hairs towards the tail
+    for k, (view, poly), (_, inner, outer) in (("brow_r", traces.BROW_R, traces.BROW_ENDS[0]), ("brow_l", traces.BROW_L, traces.BROW_ENDS[1])):
+        w = T.fill(view, [poly], .008)
+        q = Strands(N, F, nN, w**1.15, 1300*max(density, .4)*look.get("brow", 1), rng)
+        s_ = np.sign(outer[0]-inner[0])
+        a, b = (T.line(view, [(u[0]+s_*o, u[1]), (u[0]+s_*(o+.6), u[1]), (u[0]+s_*(o+1.2), u[1])], 3)[0] for u, o in ((inner, 0), (outer, -1.2)))
+        t = np.clip(((q.root-a) @ (b-a))/((b-a) @ (b-a)), 0, 1)
+        flow = (b-a)/np.linalg.norm(b-a)+np.array([0, 0, 1])*(.72-1.30*t)[:, None]
+        q.grow(flow, .13, .044+.030*np.sin(np.pi*np.clip(t, .05, 1)), rng, 6, .10, .19, .20, .02)
+        G[k] = (q, mix(len(t), .92-.09*ss(.55, .95, t), lo=(.34, .32, .30), hi=(.66, .64, .61), dk=(.0115, .0088, .0075), mid=.55), .00054)
     if look.get("only_brows"):
         return G
-    # moustache: dark in the middle, silver at the ends, trimmed along the lip
+    ax = np.abs(N[:, 0]-.02)
+    # moustache: long silver brush, combed out and down from the middle, darker under the nose
     if look.get("moust", 1) > 0:
-        q = Strands(N, F, nN, np.clip(E["moust"], 0, 1)**1.3, 4200*density, rng)
-        x = q.root[:, 0]
-        mid = np.abs(x)
-        flow = np.c_[np.sign(x)*(.30+1.5*mid), np.zeros(len(x))-.1, -np.ones(len(x))]
-        lip = T.line("f", [(424, 400), (452, 401), (478, 407), (505, 414), (530, 421)])
-        dl = cKDTree(lip).query(q.root)[0]
-        q.grow(flow, .22, np.clip(dl*.95, .030, .082), rng, 6, .30, .17, .30, .022)
-        G["moust"] = (q, grey(len(x), .82-.62*ss(.12, .42, mid)), .00062)
-    # beard: short on the cheeks, fuller on the chin
+        q = Strands(N, F, nN, np.clip(E["moust"], 0, 1)**.85*(.12+.88*ss(.45, .37, ax)), 9000*density, rng)
+        x = q.root[:, 0]-.02
+        m = np.abs(x)
+        flow = np.c_[np.sign(x)*(.08+1.20*np.minimum(m, .32)), -.10-.25*ss(.10, .0, m), -np.ones(len(x))]
+        lip = cKDTree(T.line(*traces.MOUTH_LINE)).query(q.root)[0]                                  # trimmed to the line of the mouth
+        near = np.min([np.linalg.norm((q.root+E["d"][q.tri[:, 0]]-c)/r, axis=1) for c, r in NOSE], 0)          # close to the nose: short, so no hair crosses it
+        L = np.clip(lip*1.0, .034, .060+.046*ss(.05, .24, m))*np.exp(rng.normal(-.04, .20, len(m)))*(.42+.58*ss(1.20, 1.55, near))
+        lift = .46-.36*ss(7.10, 7.19, q.root[:, 2])                                                   # hairs right under the nose lie flat
+        q.grow(flow, lift, L, rng, 8, .55, .15-.09*ss(7.10, 7.19, q.root[:, 2])[:, None], .72, .030)
+        G["moust"] = (q, mix(len(x), .74-.62*ss(.07, .22, m), lo=(.62, .60, .575), hi=(1.0, .99, .975), dk=(.016, .013, .011), mid=.26), .00070)
     if look.get("beard", 1) > 0:
-        q = Strands(N, F, nN, np.clip(E["beard"], 0, 1)**1.2*(.42+.58*ss(7.45, 7.02, N[:, 2])), 24000*density, rng)
-        x, y, z = q.root.T
-        chin = np.exp(-((x/.34)**2+((z-6.86)/.24)**2))
-        flow = np.c_[-.35*x, -.35*np.ones(len(x)), -np.ones(len(x))]
-        L = (.042+.030*ss(7.5, 7.0, z)+.030*chin)*(.45+.55*np.clip(q.w, 0, 1))
-        q.grow(flow, .46-.08*chin, L, rng, 7, .50, .24, .50, .035)
-        G["beard"] = (q, grey(len(x), .10+.34*ss(6.90, 6.66, z)+.18*ss(.30, .12, np.abs(x))*ss(7.02, 7.12, z), lo=(.60, .57, .53), hi=(.95, .93, .90)), .00066)
+        x, y, z = N.T
+        low = ss(7.15, 6.80, z)
+        # stubble everywhere on the lower face, thin in the middle of the chin and high on the cheek
+        thin = 1-.55*np.exp(-((ax/.24)**2+((z-6.86)/.14)**2))
+        q = Strands(N, F, nN, np.clip(E["stubble"], 0, 1)*thin, 26000*density, rng)
+        r = q.root
+        flow = np.c_[-.25*r[:, 0], -.15+.5*np.abs(r[:, 0]), -np.ones(len(r))]
+        q.grow(flow, .62, .007+.007*rng.random(len(r)), rng, 4, .30, .26)
+        G["stubble"] = (q, mix(len(r), .16), .00044)
+        # short beard: patchy, longest along the jaw and under the chin
+        patch = value_noise(N*5.5, 21, 3)
+        w = np.clip(E["beard"], 0, 1)*(.30+.70*low)*(1-.72*ss(6.70, 6.52, z-.30*ss(-1.1, -.6, y)))*(.35+1.3*ss(.30, .66, patch))*(1-.72*np.exp(-((ax/.22)**2+((z-6.88)/.13)**2)))
+        q = Strands(N, F, nN, w, 30000*density, rng)
+        r = q.root
+        rx, rz = np.abs(r[:, 0]), r[:, 2]
+        throat = ss(6.70, 6.52, rz-.30*ss(-1.1, -.6, r[:, 1]))
+        jaw = ss(6.95, 6.66, rz)
+        flow = np.c_[-.30*r[:, 0], -.30+.55*rx, -np.ones(len(r))]
+        L = (.019+.014*jaw)*(1-.45*throat)*np.exp(rng.normal(0, .28, len(r)))*(.6+.4*np.clip(q.w/.6, 0, 1))
+        L = np.where(rng.random(len(r)) < .03, L*1.7, L)                                                   # a few flyaways
+        q.grow(flow, .52, L, rng, 5, .46, .26, .30, .024)
+        G["beard"] = (q, mix(len(r), .13+.20*ss(7.0, 7.3, rz)*ss(.45, .65, rx), lo=(.68, .66, .63), hi=(1.0, .99, .975)), .00050)
     # cropped head hair
     style = look.get("hair", "baba")
     if style == "none":
@@ -551,20 +664,19 @@ def hair_groups(D, E, density=1.0, seed=7, look=None):
         else:
             flow = np.c_[np.sign(x)*np.ones(len(x)), .75*np.ones(len(x)), -.55*np.ones(len(x))]
             q.grow(flow, .05, .19+.05*rng.random(len(x)), rng, 6, .35, .05, .45, .04)
-        G["scalp"] = (q, grey(len(x), .9), .00075)
+        G["scalp"] = (q, mix(len(x), .9), .00075)
         return G
-    q = Strands(N, F, nN, np.clip(E["hair"], 0, 1), 52000*density, rng)
+    q = Strands(N, F, nN, np.clip(E["hair"], 0, 1), 110000*density, rng)
     flow = q.root-np.array([0, .22, 8.85])
     flow[:, 2] -= .35
-    dome = ss(8.45, 8.75, q.root[:, 2])*ss(-.35, -.65, q.root[:, 1]*.0-.5+(q.w < .16)*-.3)
-    q.grow(flow, .46, (.046+.022*rng.random(len(q.root)))*(1-.55*dome), rng, 5, .34, .16, .25, .03)
-    ax = np.abs(q.root[:, 0])
-    G["scalp"] = (q, grey(len(q.root), .46-.18*ss(.55, .75, ax), dk=(.055, .048, .044)), .00066)
+    q.grow(flow, .46, (.010+.009*rng.random(len(q.root)))*(.55+.45*np.clip(q.w/.5, 0, 1)), rng, 5, .34, .16, .22, .03)
+    side = np.abs(q.root[:, 0])
+    G["scalp"] = (q, mix(len(q.root), .42-.16*ss(.55, .75, side)*ss(8.4, 7.9, q.root[:, 2]), lo=(.36, .345, .325), hi=(.72, .70, .67), dk=(.050, .045, .041), mid=.5), .00050)
     return G
 
 
 # ---------------------------------------------------------------- eyes
-def eyeball(R=.150, U=128, V=96, A=.405):
+def eyeball(R=.150, U=128, V=96, A=.435):
     """Sphere with a corneal bulge and a painted iris. Local forward is -y. Returns verts, faces, colour, roughness."""
     th = np.r_[np.linspace(0, .50, 60), np.linspace(.53, np.pi, V-60)]
     ph = np.linspace(0, 2*np.pi, U, endpoint=False)
@@ -575,11 +687,11 @@ def eyeball(R=.150, U=128, V=96, A=.405):
     f = np.array([[i*U+j, i*U+(j+1) % U, (i+1)*U+(j+1) % U, (i+1)*U+j] for i in range(V-1) for j in range(U)])
     rng = np.random.default_rng(3)
     fib = sum(rng.uniform(.3, 1)*np.sin(p*k+rng.uniform(0, 6.28)+2.2*np.sin(t*9+k)) for k in (17, 29, 43, 61, 83))/3
-    white = np.array([.46, .385, .335])*(1-.42*ss(.62, 1.25, t))[:, None]
+    white = np.array([.200, .142, .108])*(1-.55*ss(.50, 1.05, t))[:, None]
     white = white*(1-.30*ss(.1, .75, np.sin(p)))[:, None]                        # shade under the upper lid
     vein = ss(.80, 1.0, np.sin(p*7+3*np.sin(t*11)+np.sin(p*3))*.5+.5*np.sin(p*19+t*13))*ss(.75, 1.1, t)
     white = white*(1-.35*vein[:, None])+np.array([.50, .16, .12])*.35*vein[:, None]
-    iris = np.array([.052, .022, .010])*(1+.45*fib[:, None])*(.60+1.3*ss(A*.95, A*.5, t))[:, None]
+    iris = np.array([.030, .011, .0045])*(1+.45*fib[:, None])*(.60+1.3*ss(A*.95, A*.5, t))[:, None]
     limb = ss(A*.80, A*.97, t)[:, None]
     iris = iris*(1-.88*limb)
     k = ss(A*1.05, A*.93, t)[:, None]
@@ -614,7 +726,7 @@ def keep_off_eyes(v, F, centres, R=.1525):
     return v
 
 
-REST = dict(squint=-.28, brow_in=.44, brow_up=.16, stretch=.10, press=.05, smile=.38)
+REST = dict(calm=1.0, brow_down=.10, brow_in=.55, brow_up=.04, squint=-.25, smile=.64)          # a kind half-smile
 # speech shapes, added to the resting face
 VISEMES = {
     "rest": {}, "smile": dict(smile=.30, stretch=.12, squint=.06),
@@ -623,7 +735,7 @@ VISEMES = {
     "o1": dict(open=.14, pucker=.42, stretch=-.10, smile=-.22, press=-.05), "o2": dict(open=.27, pucker=.58, stretch=-.10, smile=-.26, press=-.05),
     "f": dict(open=.05, part=.35, lip_up=.12, press=-.05),
 }
-LIDS = {"half": .52, "closed": 1.0}
+LIDS = {"half": .34, "closed": .80}
 
 
 def face(viseme="rest", lids=0.0, brow=0.0, **extra):
@@ -680,8 +792,15 @@ def hair_material(name="hair", physical=0.0):
     p.inputs["Specular IOR Level"].default_value = .55
     a = N("ShaderNodeAttribute")
     a.attribute_name = "hcol"
+    hi = N("ShaderNodeHairInfo")                        # hair is darker and shaded near the root
+    r = N("ShaderNodeMapRange")
+    r.inputs[1].default_value, r.inputs[2].default_value, r.inputs[3].default_value, r.inputs[4].default_value = 0, .5, .62, 1.0
+    x = N("ShaderNodeMix")
+    x.data_type, x.blend_type = "RGBA", "MULTIPLY"
+    x.inputs[0].default_value = 1.0
+    L(hi.outputs["Intercept"], r.inputs[0]), L(a.outputs["Color"], x.inputs[6]), L(r.outputs[0], x.inputs[7])
     if not physical:                                    # crisp and twice as fast; looks the same in front light
-        L(a.outputs["Color"], p.inputs["Base Color"])
+        L(x.outputs[2], p.inputs["Base Color"])
         return m
     h = N("ShaderNodeBsdfHairPrincipled")
     h.parametrization = "COLOR"
@@ -717,6 +836,7 @@ class Hero:
         import bpy
         from mesh import make_mesh, mat, use_vcol, set_vcol
         look = look or {}
+        self.other = lo is not None
         D0 = build(level)
         E = self.E = dict(details(D0, level=level))
         D = self.D = D0 if lo is None else build(level, lo=lo)
@@ -729,21 +849,28 @@ class Hero:
         self.N, self.F = D["N"].astype(np.float64), D["F"]
         self.C = eye_centres(D)
         rim = np.minimum(*[np.linalg.norm(self.N-c, axis=1) for c in self.C])
-        self.disp = normals(self.N, self.F)*(E["h"]*ss(.158, .215, rim))[:, None]        # folds fade out before the lid edge
+        self.disp = (E["ns"] if lo is None else normals(self.N, self.F))*(E["h"]*ss(.158, .215, rim))[:, None]     # folds fade out before the lid edge
+        if lo is None:
+            self.disp = self.disp+E["d"]
         self.X = {k[2:]: D[k].astype(np.float64) for k in D if k.startswith("x_")}
-        col, rough = paint(D0, E, np.array(look.get("skin", SKIN)))
-        self.ob = make_mesh("face", self.N+self.disp, self.F, skin_material())
-        set_vcol(self.ob, col)
-        a = self.ob.data.attributes.new("Rough", "FLOAT", "POINT")
-        a.data.foreach_set("value", rough.astype(np.float32))
+        if lo is None:
+            import skin
+            self.ob = make_mesh("face", self.N+self.disp, self.F, skin.material(skin.pictures(D0, E, SKIN)))
+            self.ob.data.uv_layers.new(name="UV").data.foreach_set("uv", D["UV"].reshape(-1, 2).astype(np.float32).ravel())
+        else:
+            col, rough = paint(D0, E, np.array(look.get("skin", SKIN)))
+            self.ob = make_mesh("face", self.N+self.disp, self.F, skin_material())
+            set_vcol(self.ob, col)
+            a = self.ob.data.attributes.new("Rough", "FLOAT", "POINT")
+            a.data.foreach_set("value", rough.astype(np.float32))
         a = self.ob.data.attributes.new("rest", "FLOAT_VECTOR", "POINT")
         a.data.foreach_set("vector", self.N.astype(np.float32).ravel())
         self.hairs, hm = {}, hair_material()
         nN = normals(self.N, self.F)
         for k, (q, c, r) in hair_groups(D0, E, density, look=look if lo is not None else None).items():
-            self.hairs[k] = (q, curves_object(k, q.points(self.N, nN), c, r, hm))
+            self.hairs[k] = (q, curves_object(k, q.points(self.N, nN), c, r*min(2.4, density**-.9), hm))      # fewer hairs in wide shots are thicker: same fullness
         self.eye_r = float(np.linalg.norm(D["h_helper-l-eye"]-D["h_helper-l-eye"].mean(0), axis=1).mean()/.1600)
-        em = mat("eye", rough=.10, Coat_Weight=1.0, Coat_Roughness=.02)
+        em = mat("eye", rough=.22, Coat_Weight=.55, Coat_Roughness=.015, Specular_IOR_Level=.12)
         use_vcol(em)
         ev, ef, ec = eyeball()
         self.eyes = []
@@ -751,6 +878,18 @@ class Hero:
             e = make_mesh("eye", ev*self.eye_r, ef, em)
             set_vcol(e, ec)
             self.eyes.append(e)
+        if lo is None:                                        # pink flesh in the inner corners
+            em2 = mat("corner", (.150, .058, .044), .34, Subsurface_Weight=.3, Subsurface_Scale=.02)
+            s_ = Surface(self.N+self.disp, self.F)
+            for x in (.182, -.162):
+                t, b = s_.cast((x, -4.0, 7.697), np.array([[0, 1.0, 0]]))
+                y = float((s_.v[s_.tri[t[0]]]*b[0][:, None]).sum(0)[1]) if t[0] >= 0 else -1.40
+                a, z = np.meshgrid(np.linspace(0, 2*np.pi, 20, endpoint=False), np.linspace(-1, 1, 11))
+                r = np.sqrt(np.maximum(1-z**2, 0))
+                v = np.stack([.026*r*np.cos(a), .022*r*np.sin(a), .015*z], -1).reshape(-1, 3)
+                f = [(i*20+j, i*20+(j+1) % 20, (i+1)*20+(j+1) % 20, (i+1)*20+j) for i in range(10) for j in range(20)]
+                self.C.append(np.array([x, max(y, -1.42)+.026, 7.697]))
+                self.eyes.append(make_mesh("corner", v, f, em2))
         self.pivot = D["j_neck"]*.35+D["j_head"]*.65
         self._lashes(hm)
         self.jaw, self.jawmove = [], {}
@@ -827,9 +966,12 @@ class Hero:
     def shape(self, expr):
         v = self.N+self.disp
         for k, w in expr.items():
-            if abs(w) > 1e-4:
+            if abs(w) > 1e-4 and not (k == "calm" and self.other):
                 v = v+self.X[k]*w
-        return keep_off_eyes(v, self.F, self.C, .1525*self.eye_r)
+        g = expr.get("smile", 0)-.28
+        if g > 0 and not self.other:
+            v = v+self.E["grin"]*g
+        return keep_off_eyes(v, self.F, self.C[:2], .1525*self.eye_r)
 
     def set(self, expr=None, turn=(0, 0, 0), gaze=(0, 0), only=None):
         """turn = (pitch, roll, yaw) degrees ; gaze = (yaw, pitch) degrees relative to the head"""
@@ -848,7 +990,7 @@ class Hero:
                 o.data.update_tag()
         for e, c in zip(self.eyes, self.C):
             e.location = R @ (c-self.pivot)+self.pivot
-            g = Rot.from_euler("xz", [-gaze[1], gaze[0]], degrees=True)
+            g = Rot.from_euler("xz", [-gaze[1], gaze[0]], degrees=True) if e.name.startswith("eye") else Rot.identity()
             e.rotation_euler = (Rot.from_matrix(R)*g).as_euler("xyz")
         self.lash_ob.data.attributes["position"].data.foreach_set("vector", np.concatenate(self._lash_points(REST if expr is None else expr, R, self.pivot)).astype(np.float32).ravel())
         self.lash_ob.data.update_tag()
@@ -861,6 +1003,6 @@ class Hero:
         return self
 
     def look_at(self, cam):
-        c = np.mean([self.R @ (c-self.pivot)+self.pivot for c in self.C], 0)
+        c = np.mean([self.R @ (c-self.pivot)+self.pivot for c in self.C[:2]], 0)
         d = self.R.T @ (np.array(cam, float)-c)
         return float(np.clip(np.degrees(np.arctan2(d[0], -d[1])), -28, 28)), float(np.clip(np.degrees(np.arctan2(d[2], np.hypot(d[0], d[1]))), -16, 16))

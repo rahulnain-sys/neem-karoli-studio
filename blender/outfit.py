@@ -7,13 +7,13 @@ CACHE = hero.CACHE
 
 
 # ------------------------------------------------------------------ wool
-NAVY, RED, CREAM, DARK, WINE = (.0135, .0200, .047), (.235, .0170, .0210), (.50, .44, .36), (.0060, .0080, .017), (.100, .0115, .019)
-SETT = [(NAVY, 1.10), (CREAM, .05), (NAVY, .16), (CREAM, .20), (NAVY, .10), (RED, .34), (DARK, .06), (WINE, .22), (NAVY, .74), (WINE, .07),
-        (NAVY, .20), (CREAM, .09), (NAVY, .08), (RED, .26), (DARK, .06), (NAVY, .30)]
+# colours and stripe widths (decimetres) measured on the photograph of Baba by the river at Kainchi
+NAVY, STEEL, SKY, RED, CREAM = (.0062, .0088, .0240), (.040, .086, .150), (.088, .180, .310), (.330, .0170, .0230), (.400, .385, .360)
+SETT = [(NAVY, .98), (SKY, .35), (STEEL, .20), (CREAM, .15), (RED, .32), (CREAM, .15), (STEEL, .42), (CREAM, .15), (RED, .32), (CREAM, .15), (STEEL, .62)]
 
 
-def tartan(width, height, thread=.0108, px=2, seed=0):
-    """Twill-woven tartan at thread level. Returns (albedo, height map) with v running down."""
+def tartan(width, height, thread=.0092, px=2, seed=0):
+    """Soft, brushed wool tartan at thread level. Returns (albedo, height map) with v running down."""
     period = sum(w for _, w in SETT)
 
     def yarn(L):
@@ -30,8 +30,12 @@ def tartan(width, height, thread=.0108, px=2, seed=0):
     over = ((i+j) % 4) < 2                                             # 2/2 twill
     img = np.where(over[..., None], U[None], V[:, None])
     img = img*rng.uniform(.72, 1.30, (nv, nu, 1))                      # heathered wool
+    import cv2
+    img = img.astype(np.float32)
+    img = .15*img+.85*cv2.GaussianBlur(img, (0, 0), 1.9)              # brushed wool: neighbouring yarns felt into each other
+    img *= 1+.55*(cv2.GaussianBlur(rng.random((nv, nu, 1)).astype(np.float32), (0, 0), 1.6)[..., None]-.5)*2.2
     fibre = rng.random((nv, nu)) < .085
-    img[fibre] = img[fibre]*.55+np.array([.17, .155, .15])*.40*rng.uniform(.1, 1, (fibre.sum(), 1))
+    img[fibre] = img[fibre]*.6+np.array([.17, .155, .15])*.34*rng.uniform(.1, 1, (fibre.sum(), 1))
     h = np.where(over, 1.0, .35)
     img, h = np.repeat(np.repeat(img, px, 0), px, 1), np.repeat(np.repeat(h, px, 0), px, 1)
     y, x = np.mgrid[:h.shape[0], :h.shape[1]]
@@ -66,7 +70,7 @@ def wool_material(width, height):
     n = N("ShaderNodeTexNoise")
     n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 28, 5
     b1, b2 = N("ShaderNodeBump"), N("ShaderNodeBump")
-    b1.inputs["Strength"].default_value, b1.inputs["Distance"].default_value = .75, .008
+    b1.inputs["Strength"].default_value, b1.inputs["Distance"].default_value = .22, .005
     b2.inputs["Strength"].default_value, b2.inputs["Distance"].default_value = .35, .012
     for t in (c, k):
         L(uv.outputs[0], t.inputs["Vector"])

@@ -97,7 +97,7 @@ class Figure:
             f = f[~(gone | inside)[F[f]].any(1)]
         ids, inv = np.unique(F[f], return_inverse=True)
         v, bf, rest, col, rough = body_skin(lo, ids, inv.reshape(-1, 4), x)
-        self.body = make_mesh("body", v, bf, self.head.ob.data.materials[0])
+        self.body = make_mesh("body", v, bf, hero.skin_material("skin_body"))
         set_vcol(self.body, col)
         _attr(self.body, "Rough", rough)
         _attr(self.body, "rest", rest, "FLOAT_VECTOR")
@@ -156,7 +156,7 @@ class Figure:
             d = root-inner
             d /= np.linalg.norm(d, axis=1, keepdims=True)+1e-9
             for r_, u, tt in zip(root, d, t):
-                c = a[min(int(tt/.0108), a.shape[0]-1), 0 if s_ < 0 else -1]
+                c = a[min(int(tt/.0092), a.shape[0]-1), 0 if s_ < 0 else -1]
                 for _ in range(7):
                     j = rng.normal(size=3)*.10
                     q = np.linspace(0, 1, 7)[:, None]
@@ -172,6 +172,7 @@ class Figure:
         o = self.o
         X, F, UV = np.asarray(o["blanket"], float), o["blanket_f"], np.asarray(o["blanket_uv"], float)
         rng = np.random.default_rng(9)
+        count = int(count*2.2)
         n = hero.normals(X, F)
         v2, f2, _ = hero.subdivide(X, F, 1)
         uv2 = hero.subdivide(np.c_[UV, UV[:, :1]], F, 1)[0][:, :2]
@@ -180,8 +181,8 @@ class Figure:
         flip = rng.random(count) < .5
         q.nrm[flip] *= -1
         flow = rng.normal(size=(count, 3))
-        q.root = q.root+q.nrm*.022
-        L = rng.gamma(2.0, .018, count)+.015
+        q.root = q.root+q.nrm*.021
+        L = rng.gamma(2.0, .0075, count)+.010
         q.grow(flow, .62, L, rng, 5, .5, .35)
         a, _ = outfit.tartan(*o["size"], px=1)
         w, h = o["size"]

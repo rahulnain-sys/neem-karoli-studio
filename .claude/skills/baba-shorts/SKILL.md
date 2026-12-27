@@ -20,7 +20,7 @@ One command makes finished videos: `./run.sh` (next 3 unused scripts), run from 
 - Channel name, end card, hashtags, labels, music volume, voices: `config.yaml`.
 - Pace and depth of Baba's voice: `VOICES` in `studio/voice.py`.
 - More places: photographic ones are a line in `library/locations.yaml` (panorama + headings), then `.venv/bin/python library/panos.py build ID` (no Blender needed). 3D sets are a function in `blender/sets.py` plus cameras in `library/sets.yaml`; preview with `blender/sets.py --preview DIR ID`, then render without `--preview`. Refresh the catalogue with `python library/catalogue.py`.
-- Baba's look: `blender/hero.py` (face, hair, skin), `blender/poses.py`, `blender/outfit.py` (clothes). Preview with `blender/takes.py --preview DIR front sit`, then delete that take's folder in `assets/takes` and render it again (5-10 minutes per take on 4 CPU cores).
+- Baba's look: `blender/hero.py` (head, hair, expressions; `REST` is his resting face), `blender/traces.py` (wrinkles, brows, moustache, beard as traced on photos), `blender/skin.py` (skin), `blender/poses.py`, `blender/outfit.py` (clothes and blanket pattern). After any change to the face render the five fixed views with `blender/portrait.py DIR --draft` and compare them with real photographs before touching the takes. Preview takes with `blender/takes.py --preview DIR front sit`, then delete that take's folder in `assets/takes` and render it again (5-10 minutes per take on 4 CPU cores).
 - Supporting cast: `WHO` and `CAST` in `blender/people.py`.
 - The 3D tools need `./run.sh setup-3d` once.
 - Speaking new lines needs about 8 GB of memory: never run it next to a 3D render.
