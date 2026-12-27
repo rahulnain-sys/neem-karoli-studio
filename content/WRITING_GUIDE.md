@@ -66,4 +66,6 @@ shots:
 
 **Places:** run `./run.sh places` for the full list with tags and how often each was used. The catalogue picture is `library/catalogue.jpg`.
 
+**Scenes must not repeat.** `./run.sh check NN` lists views already shown in another video; choose fresh ones that fit the line (clouds for anger, a lamp for the heart, the sea when the sea is mentioned).
+
 Whole-figure takes and cast need level ground. The director avoids views of open water or rocks for them.

@@ -8,22 +8,22 @@ description: |
   जिससे महीनों से बात नहीं हुई, आज उसे यह वीडियो भेज दीजिए 🙏
 hashtags: [Forgiveness, SpiritualGyan, Rishte, Motivation]
 shots:
-  - place: upvan
+  - place: cheed_dhundh.a
     take: front
     cam: push
     lines:
       - "किससे नाराज़ है बेटा?"
-  - place: upvan
+  - place: cheed_dhundh.b
     take: left
     cam: push
     lines:
       - "भाई से? मित्र से? या अपने आप से?"
-  - place: baadal_ghati
+  - place: baadal_ghati.a
     take: teach
     cam: push
     lines:
       - "क्रोध आता है, तो आने दे। वह बादल है, चला जाएगा।"
-  - place: baadal_ghati
+  - place: baadal_ghati.b
     take: right
     cam: push
     lines:
@@ -35,36 +35,35 @@ shots:
     bell: true
     lines:
       - "दिल एक दीया है। जब तू किसी के लिए दरवाज़ा बंद करता है, तो अँधेरा, तेरे ही घर में होता है।"
-  - place: van_ujala
+  - place: van_ujala.a
     take: profile
     cam: push
     lines:
       - "जिसने तुझे चोट दी, वह भी भीतर से दुखी है।"
-  - place: van_ujala
+  - place: van_ujala.c
     take: teach
     cam: push
     lines:
       - "उसे समझाना पड़े, तो समझा। दूर रहना पड़े, तो दूर रह।"
-  - place: baag
+  - place: baag.b
     take: sit
     cam: push
     lines:
       - "पर मन में, उसके लिए प्रेम रख।"
-  - place: kuti.c
+  - place: chandni.a
     take: left
-    x: 450              # he covers the lamp niche behind him
-    size: 1.1
+    expose: 1.3
     cam: push
     bell: true
     lines:
       - "आज रात, जिससे रूठा है, उसके लिए एक प्रार्थना कर।"
-  - place: jheel_suryoday
+  - place: jheel_suryoday.c
     take: low
     cam: pull
     halo: 0.6
     lines:
       - "देखना, सबसे पहले, तेरा ही मन हल्का होगा।"
-  - place: bhor_gulabi
+  - place: bhor_gulabi.a
     take: namaste
     cam: pull
     lines:

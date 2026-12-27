@@ -14,6 +14,12 @@ AMBIENCE = (("ocean", "river"), ("waterfall", "river"), ("river", "river"), ("st
             ("mist", "wind"), ("mountain", "wind"), ("snow", "wind"), ("temple", "birds"), ("forest", "birds"), ("village", "birds"), ("tree", "birds"), ("day", "birds"))
 
 
+def seen_before(ep_id, plates):
+    """[(shot number, view, id of the earlier video)] for every picture the audience already knows."""
+    old = {v: k for k, ps in ledger().items() if k != ep_id for v in ps}
+    return [(i, v, old[v]) for i, v in enumerate(plates, 1) if v in old]
+
+
 def ledger():
     if os.path.exists(LEDGER):
         with open(LEDGER, encoding="utf-8") as f:

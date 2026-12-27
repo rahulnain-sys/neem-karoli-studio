@@ -62,7 +62,7 @@ shots:
     cam: push
     lines:
       - "इससे कोई छोटा नहीं होता।"
-  - place: kamal_talab.b
+  - place: him_jheel.a
     take: left
     cam: push
     bell: true

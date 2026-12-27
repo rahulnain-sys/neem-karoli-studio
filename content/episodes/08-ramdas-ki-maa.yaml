@@ -8,13 +8,13 @@ description: |
   वही आगे चलकर राम दास कहलाए।
 hashtags: [RamDass, BeHereNow, BabaKiKatha]
 shots:
-  - place: samudra_unchai.c
+  - place: samudra_chattan.b
     cam: right
     lines:
       - "सात समुंदर पार से, अमेरिका का एक बड़ा प्रोफ़ेसर, सच की खोज में, भारत आया था।"
-  - place: taaron_raat
+  - place: taaron_raat.a
     cam: push
-    cast: [{name: videshi, side: 0, dist: 2.7}]
+    cast: [{name: videshi, side: 0, dist: 5.2, expose: 1.3}]
     lines:
       - "एक रात, तारों के नीचे, उसे अपनी माँ बहुत याद आई।"
   - place: v_diya.a
@@ -26,18 +26,18 @@ shots:
     cam: up
     lines:
       - "अगले दिन, वह पहली बार बाबा से मिला। मन में शक था।"
-  - place: dham.b
+  - place: devdar_dhalan.a
     cam: push
-    cast: [{name: videshi, side: -0.1, dist: 2.8}]
+    cast: [{name: videshi, side: 0.1, dist: 4.6}]
     lines:
       - "यह साधु, भला क्या जानता होगा?"
-  - place: baramda.a
+  - place: devdar_dhalan.c
     take: sit
     cam: push
     bell: true
     lines:
       - "बाबा ने उसे पास बुलाया, और धीरे से कहा।"
-  - place: baramda.c
+  - place: devdar_dhalan.b
     take: front
     cam: push
     lines:
@@ -47,7 +47,7 @@ shots:
     cam: push
     lines:
       - baba: "तू अपनी माँ को, याद कर रहा था।"
-  - place: baramda.d
+  - place: devdar_dhalan.d
     cam: push
     cast: [{name: videshi, side: 0, dist: 2.3}]
     lines:
@@ -56,18 +56,18 @@ shots:
     cam: right
     lines:
       - "फिर बाबा ने वह बीमारी भी बता दी, जिससे उसकी माँ गई थीं।"
-  - place: baramda.b
+  - place: parvat_maidan.a
     take: sit_right
     cam: push
     side: -0.35
     cast: [{name: videshi, side: 0.85, dist: 3.0, flip: true}]
     lines:
       - "उस पल, उसके भीतर कुछ टूट गया। वह फूट फूटकर रोया।"
-  - place: jheel_suryoday
+  - place: godhuli.a
     cam: push
     lines:
       - "उसे लगा, जैसे वह बरसों बाद, अपने घर पहुँच गया हो।"
-  - place: dham.a
+  - place: dhoop_shikhar.a
     take: bless
     cam: push
     halo: 0.6

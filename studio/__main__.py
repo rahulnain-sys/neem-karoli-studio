@@ -8,7 +8,7 @@
    python -m studio places          -> show every place, its views, tags and how often it was used
    python -m studio write [-n 3]    -> have Claude write new scripts into the library"""
 import argparse, datetime, glob, json, os
-from . import pipeline, voice, writer
+from . import director, pipeline, voice, writer
 
 ROOT = pipeline.ROOT
 LIB = os.path.join(ROOT, "content", "episodes")
@@ -53,6 +53,9 @@ def main():
             tl = pipeline.build(pipeline.load(p))
             ok = 40 <= tl["total"] <= 120
             print(f"{'✔' if ok else '✗'} {name(p):34s} {tl['total']:5.1f}s", flush=True)
+            old = director.seen_before(tl["id"], tl["plates"]) if name(p) not in history() else []
+            if old:
+                print("  ! already shown in another video, pick a fresh view (./run.sh places): "+", ".join(f"shot {i} {v} ({k[:2]})" for i, v, k in old), flush=True)
         return
     if cmd == "review":
         from . import review
@@ -76,7 +79,7 @@ def main():
             print(f"✔ {os.path.relpath(path, ROOT)}", flush=True)
         return
     if cmd == "places":
-        from . import director, library as lib
+        from . import library as lib
         use = [v for ps in director.ledger().values() for v in ps]
         for k, p in lib.places().items():
             print(f"{k:20s} {''.join(p['views']):5s} used {sum(v.split('.')[0] == k for v in use):2d}x  {p['name']}  [{', '.join(p['tags'])}]")

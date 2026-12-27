@@ -95,6 +95,11 @@ class Director(unittest.TestCase):
         director.remember("t2", director.cast(self.ep(2)))
         self.assertEqual(a, director.cast(self.ep(1)))
 
+    def test_views_from_earlier_videos_are_reported(self):
+        director.remember("90-old", ["dham.a", "ghat.b"])
+        self.assertEqual(director.seen_before("91-new", ["ghat.c", "ghat.b"]), [(2, "ghat.b", "90-old")])
+        self.assertEqual(director.seen_before("90-old", ["ghat.b"]), [])
+
     def test_whole_library_of_scripts_has_unique_views(self):
         for p in glob.glob(os.path.join(pipeline.ROOT, "content", "episodes", "*.yaml")):
             v = director.cast(pipeline.load(p), fixed=[])
