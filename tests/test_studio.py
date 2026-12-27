@@ -1,5 +1,6 @@
 """python -m unittest discover tests   (no models or rendering needed)"""
-import glob, os, sys, tempfile, unittest
+import glob, os, sys, tempfile, types, unittest
+import cv2
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from studio import actor, compose, director, hindi, library, music, pipeline, review, text, voice
@@ -128,6 +129,47 @@ class Light(unittest.TestCase):
                     L = library.light_for(f"{r}.{v}").mean(1)
                     right = L[1]+L[4]-L[0]-L[3]
                     self.assertEqual(right > 0, q["light"]["sun_az"] > 0, f"{r}.{v}")
+
+
+class Camera(unittest.TestCase):
+    """A dark bell hangs in front of a bright sky with a dark hill far away."""
+    def plate(self, **info):
+        w, h = compose.W+108, compose.H+192
+        y, x = np.mgrid[:h, :w]
+        bell, hill = np.hypot(x-w/2, y-600) < 150, y > 1500
+        P = types.SimpleNamespace(w=w, h=h, f=1800, wet=False, green=False, glow=None, solid=True, info=dict(info))
+        P.pic = np.where((bell | hill)[..., None], 40, 200).astype(np.uint8).repeat(3, 2)
+        near, sky = np.where(bell, .9, 0).astype(np.float32), (~(bell | hill)).astype(np.float32)
+        third = lambda m: cv2.resize(m, (w//3, h//3), interpolation=cv2.INTER_AREA)
+        P.near, P.layers, P.sky, P.sky_in = near, library.layers(third(near)), sky, sky
+        P.airy = bool(info.get("clouds"))
+        return P
+
+    def bell(self, P, move, q, t=3.0):
+        cam = compose.Cam(move, q, t, 1)
+        im = compose.background(P, cam, t)[0][:1300, :, 1] < .45
+        ys, xs = np.where(im)
+        return im.sum(), np.ptp(xs)+1, np.ptp(ys)+1
+
+    def test_things_keep_their_shape_when_the_camera_moves(self):
+        P = self.plate()
+        for move in ("push", "up", "right"):
+            a, w, h = self.bell(P, move, .95)
+            self.assertAlmostEqual(w/h, 1, delta=.02, msg=move)
+            self.assertAlmostEqual(a/(np.pi*w*h/4), 1, delta=.02, msg=move)
+
+    def test_drifting_clouds_do_not_smear_what_stands_before_them(self):
+        P = self.plate(clouds=1)
+        for t in (1.0, 4.0, 9.0):
+            a, w, h = self.bell(P, "still", .5, t)
+            self.assertAlmostEqual(a/(np.pi*w*h/4), 1, delta=.02, msg=t)
+
+    def test_stars_do_not_drift(self):
+        P, Q = self.plate(clouds=None, tags=["night", "stars"]), self.plate()
+        P.airy = True
+        del P.info["clouds"]
+        cam = compose.Cam("still", .5, 4.0, 1)
+        self.assertTrue(np.array_equal(compose.background(P, cam, 4.0)[0], compose.background(Q, cam, 4.0)[0]))
 
 
 class Cover(unittest.TestCase):

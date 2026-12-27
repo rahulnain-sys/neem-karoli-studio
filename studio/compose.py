@@ -107,13 +107,47 @@ def layout(P, zoom=1.0, horizon=None):
     return sc, float(np.clip(cy, m, P.h-m)) if P.h > 2*m else P.h/2
 
 
+def depth_seen(P, cam, sc, cy, q=3, steps=12):
+    """How near the thing is that each pixel shows (0 horizon .. 1 beside the lens) once the camera has moved.
+    Near things move more than far ones. In a 3D set every line of sight is followed from the lens outwards until it
+    meets something, so things keep their shape while they pass in front of each other; where a near thing has moved
+    away, the background right beside it is carried on. Photographs move as one gently curved surface: their estimated
+    depth misses thin things such as twigs, which would tear."""
+    x, y = actor.grid(H//q, W//q)
+    x, y = (x+.5)*q-.5-W/2, (y+.5)*q-.5-H/2
+    z = P.layers.shape[1]/P.w
+    up = lambda n: cv2.resize(n.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
+
+    def at(n):
+        s, k = 1+(cam.z-1)*(.45+.9*n), .30+1.2*n
+        mx, my = ((x/s-cam.x*k)*sc+P.w/2+.5)*z-.5, ((y/s-cam.y*k)*sc+cy+.5)*z-.5
+        return cv2.remap(P.layers, mx.astype(np.float32), my.astype(np.float32),
+                         cv2.INTER_NEAREST if P.solid else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    if not P.solid:
+        return up(at(at(np.float32(P.layers.mean()))))
+    step = max(float(P.layers.max()), .08)/steps
+    lo, found = np.zeros(x.shape, np.float32), np.zeros(x.shape, bool)
+    for i in range(steps, 0, -1):                                    # the first layer from the lens that has something in it
+        n = np.float32(i*step)
+        new = ~found & (at(n) >= n)
+        lo[new] = n
+        found |= new
+    hi = lo+np.float32(step)
+    for _ in range(3):                                               # ... and then exactly where
+        mid = (lo+hi)/2
+        ok = at(mid) >= mid
+        lo, hi = np.where(ok, mid, lo), np.where(ok, hi, mid)
+    r = at(lo)
+    return up(np.where(r-lo <= .5*step, r, hi))
+
+
 def background(P, cam, t, zoom=1.0, flip=False, soft=0.0, horizon=None, wind=1.0):
     """The living plate for one frame -> (picture, sky mask, leaf mask). Motion fields are smooth, so they are solved
     at a half or a quarter of the size and enlarged."""
     bg = P.soft(soft) if soft else P.pic
     X, Y = actor.grid(H, W)
     sc, cy = layout(P, zoom, horizon)
-    near = P.near_frame(W, H)
+    near = depth_seen(P, cam, sc, cy)
     s = 1+(cam.z-1)*(.45+.9*near)
     k = .30+1.2*near
     mx = (((X-W/2)/s-cam.x*k)*sc+P.w/2).astype(np.float32)
@@ -172,33 +206,37 @@ def background(P, cam, t, zoom=1.0, flip=False, soft=0.0, horizon=None, wind=1.0
     im = cv2.remap(bg, mx, my, cv2.INTER_LINEAR if soft else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
     im = np.multiply(im, np.float32(1/255), dtype=np.float32)
 
-    def stream(im, mask, vx, vy, T):
-        """Carry the picture's own texture along a flow, endlessly: two copies take turns while the other resets."""
+    def stream(im, home, mask, vx, vy, T):
+        """Carry the picture's own texture along a flow, endlessly: two copies take turns while the other resets.
+        Only texture from inside `home` (the open sky, the water) travels, so nothing beside it is smeared."""
         rows = np.where(mask.max(1) > .02)[0]
         if not len(rows):
             return im
         a, b = rows[0]*4, min(H, rows[-1]*4+4)
         cut = slice(rows[0], rows[-1]+1)
         band = lambda q: cv2.resize(q[cut].astype(np.float32), (W, b-a), interpolation=cv2.INTER_LINEAR)
-        m, vx, vy = np.clip(band(mask)*1.4, 0, 1)[..., None], band(vx), band(vy)
-        q = []
+        m, fx_, fy_ = np.clip(band(mask)*1.4, 0, 1), band(vx), band(vy)
+        still = im[a:b].copy()
         for ph in (0.0, .5):
             p = (t/T+ph) % 1
             o = np.float32((p-.5)*T)
-            q.append((cv2.remap(bg, mx[a:b]-vx*o, my[a:b]-vy*o, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT), 1-abs(2*p-1)))
-        e = cv2.addWeighted(q[0][0], q[0][1]/255, q[1][0], q[1][1]/255, 0, dtype=cv2.CV_32F)       # the two weights always sum to one
-        e -= im[a:b]
-        e *= m
-        im[a:b] += e
+            ok = cv2.remap(home, x4[cut]-vx[cut]*o, y4[cut]-vy[cut]*o, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            ok = cv2.resize(np.clip(ok*1.6-.3, 0, 1).astype(np.float32), (W, b-a), interpolation=cv2.INTER_LINEAR)
+            ok *= m*np.float32(1-abs(2*p-1))                                                       # the two turns sum to one
+            e = np.multiply(cv2.remap(bg, mx[a:b]-fx_*o, my[a:b]-fy_*o, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT), np.float32(1/255), dtype=np.float32)
+            e -= still
+            e *= ok[..., None]
+            im[a:b] += e
         return im
-    if P.airy and P.info.get("clouds", 1):
+    drift = P.info.get("clouds", 0 if {"night", "stars"} & set(P.info.get("tags", [])) else 1)      # stars do not drift
+    if P.airy and drift:
         m = at4(P.sky_in)
-        im = stream(im, m, m*8.0*P.info.get("clouds", 1), m*0, 11.0)
+        im = stream(im, P.sky_in, m, m*8.0*drift, m*0, 11.0)
     if P.wet and kind == "run":
         m = at4(P.water_in)
         v = speed*np.clip(at4(P.near)*1.3+.12, 0, 1)*m
         r = np.radians(ang if not flip else 180-ang)
-        im = stream(im, m, v*np.cos(r), v*np.sin(r), 1.5)
+        im = stream(im, P.water_in, m, v*np.float32(np.cos(r)), v*np.float32(np.sin(r)), 1.5)
     if lit is not None:
         a, b, shade, spark = lit
         q = im[a:b]

@@ -107,6 +107,14 @@ def load_maps(ref):
     return im[:h, :, 0], im[:h, :, 1], im[:h, :, 2], im[h:].mean(2)
 
 
+def layers(near):
+    """Nearness for the camera, at a third of the size. Every object is smooth in itself, with a sharp outline, and keeps
+    a rim of its surroundings, so its soft edge travels with it."""
+    rim = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    calm = cv2.bilateralFilter(near.astype(np.float32), 11, .10, 4)
+    return cv2.bilateralFilter(cv2.dilate(calm, rim), 11, .12, 5)
+
+
 class Plate:
     def __init__(self, ref):
         self.ref, self.info = ref, info(ref)
@@ -120,8 +128,11 @@ class Plate:
         inv = root**2
         self.inv = up(cv2.GaussianBlur(cv2.dilate(inv, np.ones((3, 3), np.uint8)), (0, 0), 1.6))      # 1/metres
         self.near = np.clip(self.inv*2.6, 0, 1)
+        self.solid = self.info.get("kind") == "set"           # 3D sets know how far every pixel is; photographs only roughly
+        n = np.clip(inv*2.6, 0, 1)
+        self.layers = layers(n) if self.solid else cv2.GaussianBlur(n, (0, 0), 36).astype(np.float32)
         self.lum = up(cv2.resize(rgb.mean(2), (self.w//8, self.h//8), interpolation=cv2.INTER_AREA))
-        self.wet, self.airy = bool(self.water.mean() > .004), bool(self.sky.mean() > .03)
+        self.wet = bool(self.water.mean() > .004 and self.info.get("wet", 1))     # wet: 0 for lakes seen from a mountain
         self.green = bool(self.leaf.mean() > .03)
         self.f = self.info["f"]
         self.horizon = self.h/2+self.f*np.tan(np.radians(self.info.get("pitch", 0)))
@@ -129,7 +140,8 @@ class Plate:
         self.water_in = edge(self.water, 7) if self.wet else None
         # only open sky drifts, never the bright gaps between leaves
         open_ = np.clip((cv2.erode(cv2.GaussianBlur(self.sky, (0, 0), 4), np.ones((31, 31), np.uint8))-.72)/.2, 0, 1)
-        self.sky_in = cv2.GaussianBlur(open_, (0, 0), 14)
+        disc = cv2.dilate(np.clip((cv2.GaussianBlur(rgb.min(2), (0, 0), 3)-.90)/.06, 0, 1), np.ones((61, 61), np.uint8))
+        self.sky_in = cv2.GaussianBlur(open_*(1-disc), (0, 0), 14)*open_                      # sun and moon stay where they are
         self.airy = bool(self.sky_in.mean() > .03)
         flame = np.clip((rgb[..., 2]-.86)*9, 0, 1)*np.clip((rgb[..., 2]-rgb[..., 0]-.10)*5, 0, 1) if self.info.get("flick") else None
         self.glow = None
@@ -137,10 +149,6 @@ class Plate:
             s = cv2.resize(flame, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA)
             g = cv2.GaussianBlur(s, (0, 0), 6)*.8+cv2.GaussianBlur(s, (0, 0), 26)*1.3
             self.glow = cv2.resize(g, (self.w, self.h))
-
-    @functools.lru_cache(1)
-    def near_frame(self, w, h):
-        return cv2.resize(self.near, (w, h), interpolation=cv2.INTER_LINEAR)
 
     @functools.lru_cache(2)
     def soft(self, amount):

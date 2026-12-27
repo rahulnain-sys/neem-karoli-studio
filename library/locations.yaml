@@ -24,9 +24,9 @@ samudra_chattan: {pano: simons_town_rocks, name: "चट्टानों स�
 samudra_khadi:  {pano: secluded_beach, name: "शांत समुद्र तट", tags: [ocean, day], views: {a: [14, -4, 52], b: [52, -4, 50], c: [118, -4, 52]}, flow: [sea, 90, 0]}
 samudra_unchai: {pano: white_cliff_top, name: "ऊँचाई से समुद्र", tags: [ocean, mountain, cloudy], views: {a: [-146, -3, 52], b: [-108, -4, 52], c: [34, 0, 54]}, flow: [sea, 90, 0]}
 # ---- mountains
-himalay_shikhar: {pano: montorfano, name: "ऊँचा पर्वत", tags: [mountain, hills, gold], views: {a: [-4, 4, 60], b: [134, 0, 50], c: [-118, 0, 52]}}
+himalay_shikhar: {pano: montorfano, name: "ऊँचा पर्वत", tags: [mountain, hills, gold], views: {a: [-4, 4, 60], b: [134, 0, 50], c: [-118, 0, 52]}, wet: 0}
 hari_ghati:     {pano: champagne_castle_1, name: "हरी घाटी और पर्वत", tags: [mountain, hills, path, day], views: {a: [-112, -2, 50], b: [-58, -2, 50], c: [-6, -5, 52], d: [172, -5, 52]}, fx: [birds]}
-parvat_shrinkhala: {pano: pizzo_pernice, name: "दूर तक पर्वतमाला", tags: [mountain, sky, mist, day], views: {a: [-16, -2, 50], b: [42, -2, 50], c: [112, -3, 50], d: [-150, -2, 52]}}
+parvat_shrinkhala: {pano: pizzo_pernice, name: "दूर तक पर्वतमाला", tags: [mountain, sky, mist, day], views: {a: [-16, -2, 50], b: [42, -2, 50], c: [112, -3, 50], d: [-150, -2, 52]}, wet: 0}
 sanjh_pahad:    {pano: rolling_hills, name: "साँझ की पगडंडी", tags: [hills, path, sunset, gold], views: {a: [46, -4, 52], b: [-86, -4, 52], c: [-150, -3, 52]}, fx: [birds]}
 parvat_maidan:  {pano: alps_field, name: "पर्वत की तलहटी", tags: [mountain, field, day], views: {a: [24, 0, 54], b: [84, 0, 52], c: [-132, -2, 52]}, fx: [birds]}
 chattan_bhor:   {pano: klippad_sunrise_1, name: "चट्टानों की भोर", tags: [hills, dawn], views: {a: [-18, -3, 52], b: [48, 0, 52], c: [126, -4, 52]}}
@@ -34,8 +34,8 @@ devdar_dhalan:  {pano: immenstadter_horn, name: "देवदार की ढ�
 baadal_ghati:   {pano: golden_gate_hills, name: "बादलों वाली घाटी", tags: [hills, sky, day], views: {a: [62, 2, 52], b: [118, 0, 52], c: [-46, 0, 54]}, fx: [birds]}
 bhor_gulabi:    {pano: kiara_1_dawn, name: "गुलाबी भोर", tags: [mountain, dawn, sky], views: {a: [42, 2, 52], b: [-22, 0, 52], c: [124, -2, 52]}}
 sandhya_parvat: {pano: kiara_8_sunset, name: "पर्वत पर संध्या", tags: [mountain, sunset, gold], views: {a: [48, 0, 52], b: [112, -4, 52], c: [-62, -3, 52]}, fx: [birds]}
-dhoop_shikhar:  {pano: cape_hill, name: "धूप में शिखर", tags: [mountain, gold, mist], views: {a: [34, 0, 52], b: [-70, -3, 52], c: [102, -2, 52]}}
-shikhar_suryast: {pano: table_mountain_2, name: "शिखर से सूर्यास्त", tags: [mountain, sunset, sky], views: {a: [48, 0, 52], b: [-96, -2, 52]}}
+dhoop_shikhar:  {pano: cape_hill, name: "धूप में शिखर", tags: [mountain, gold, mist], views: {a: [34, 0, 52], b: [-70, -3, 52], c: [102, -2, 52]}, wet: 0}
+shikhar_suryast: {pano: table_mountain_2, name: "शिखर से सूर्यास्त", tags: [mountain, sunset, sky], views: {a: [48, 0, 52], b: [-96, -2, 52]}, wet: 0}
 megh_parvat:    {pano: fouriesburg_mountain_cloudy, name: "मेघों से ढका पर्वत", tags: [mountain, cloudy], views: {a: [-8, 0, 52], b: [-78, 0, 52]}}
 dhundh_pahadi:  {pano: kloofendal_misty_morning, name: "धुंध भरी पहाड़ी", tags: [hills, mist, dawn], views: {a: [-112, 0, 52], b: [26, 0, 52]}, fx: [mist]}
 # ---- forest
@@ -71,6 +71,6 @@ nadi_kinara:    {pano: nkuhlu, name: "नदी किनारे पेड़"
 rail_dhoop:     {pano: bloem_train_track_clear, name: "रेल की पटरी, सुबह", tags: [railway, gold, dawn], views: {a: [32.7, -4, 52], b: [-147.5, -4, 52], c: [-46, -3, 52], d: [106, -3, 52]}}
 rail_badal:     {pano: bloem_train_track_cloudy, name: "रेल की पटरी", tags: [railway, cloudy, day], views: {a: [35.7, -5, 52], b: [-144.3, -5, 52], c: [112, -4, 52], d: [-32, -3, 52]}}
 # ---- night
-akash_ganga:    {pano: rogland_clear_night, name: "आकाशगंगा", tags: [night, sky, stars, mountain], views: {a: [-8, 14, 54], b: [140, 12, 54], c: [-70, 6, 52]}}
+akash_ganga:    {pano: rogland_clear_night, name: "आकाशगंगा", tags: [night, sky, stars, mountain], views: {a: [-8, 14, 54], b: [140, 12, 54], c: [-70, 6, 52]}, wet: 0}
 taaron_raat:    {pano: dikhololo_night, name: "तारों भरी रात", tags: [night, sky, tree], views: {a: [32, 6, 52], b: [132, 6, 52], c: [-82, 4, 52]}}
 chandni:        {pano: moonlit_golf, name: "चाँदनी रात", tags: [night, field, moon], views: {a: [24, 2, 52], b: [-62, 0, 52]}}

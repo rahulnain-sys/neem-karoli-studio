@@ -94,5 +94,46 @@
   "morcha.c",
   "akash_ganga.a",
   "sandhya_parvat.b"
+ ],
+ "07-dil-se-mat-nikalo": [
+  "cheed_dhundh.a",
+  "cheed_dhundh.b",
+  "baadal_ghati.a",
+  "baadal_ghati.b",
+  "ghat_raat.b",
+  "van_ujala.a",
+  "van_ujala.c",
+  "baag.b",
+  "chandni.a",
+  "jheel_suryoday.c",
+  "bhor_gulabi.a"
+ ],
+ "08-ramdas-ki-maa": [
+  "samudra_chattan.b",
+  "taaron_raat.a",
+  "v_diya.a",
+  "dwar.c",
+  "devdar_dhalan.a",
+  "devdar_dhalan.c",
+  "devdar_dhalan.b",
+  "akash_ganga.b",
+  "devdar_dhalan.d",
+  "v_mala.a",
+  "parvat_maidan.a",
+  "godhuli.a",
+  "dhoop_shikhar.a",
+  "parvat_shrinkhala.b"
+ ],
+ "09-bhookhe-ko-bhojan": [
+  "kamal_talab.b",
+  "kamal_talab.c",
+  "ped_sadak.b",
+  "ped_sadak.a",
+  "rasoi.d",
+  "hara_maidan.b",
+  "khet_kheti.a",
+  "nadi_kinara.a",
+  "shikhar_suryast.a",
+  "ghat.a"
  ]
 }
