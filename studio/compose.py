@@ -18,9 +18,10 @@ MOVES = {
 # how each performance is framed. close: (centre x, chin-to-crown centre y, height on screen, background zoom, lens blur)
 CLOSE = {
     "front": (548, 1600, 1.30, 1.0), "left": (585, 1600, 1.34, 1.0), "right": (500, 1600, 1.34, 1.0),
-    "low": (530, 1590, 1.22, .9), "profile": (560, 1590, 1.34, 1.0),
+    "low": (530, 1730, 1.22, .9), "profile": (560, 1590, 1.34, 1.0),
     "bless": (575, 1430, 1.14, .75), "teach": (585, 1430, 1.16, .75), "namaste": (540, 1430, 1.14, .75),
 }
+DROP = {"low": 165}                                               # pixels by which a take reaches below the frame (default 6)
 FULL = {   # default distance from the camera in metres
     "sit": 2.32, "sit_bless": 2.32, "sit_left": 2.36, "sit_right": 2.36, "sit_back": 2.4,
     "stand": 2.8, "stand_side": 3.0, "stand_back": 3.0, "stand_bless": 2.8,
@@ -363,7 +364,7 @@ def draw_baba(img, P, cam, shot, t, T, wrap, zoom, horizon, leaf=None):
         cx, hh, _, _ = CLOSE[nm]
         size = shot.get("size", .88 if shot.get("opening") else 1+.045*np.sin(shot["seed"]*2.4))      # the title needs room above him
         k = hh*size/tk.h
-        x, y = shot.get("x", cx), H+shot.get("y", 6)
+        x, y = shot.get("x", cx), H+shot.get("y", DROP.get(nm, 6))
         M = np.array([[k, 0, x-tk.w*k/2], [0, k, y-tk.h*k]])
         near = .62
     else:
