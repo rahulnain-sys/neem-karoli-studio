@@ -97,12 +97,18 @@ class Figure:
             f = f[~(gone | inside)[F[f]].any(1)]
         ids, inv = np.unique(F[f], return_inverse=True)
         v, bf, rest, col, rough = body_skin(lo, ids, inv.reshape(-1, 4), x)
+        if clothes:                                              # below the high-neck
+            k = (rest[:, 2] > 5.25) & (np.abs(rest[:, 0]) < 1.6)
+            col[k], rough[k] = outfit.JERSEY, .95
         self.body = make_mesh("body", v, bf, hero.skin_material("skin_body"))
         set_vcol(self.body, col)
         _attr(self.body, "Rough", rough)
         _attr(self.body, "rest", rest, "FLOAT_VECTOR")
         if not clothes:
             return
+        V, Q = outfit.high_neck(self.head.N+self.head.disp, self.head.F)
+        self.jersey = make_mesh("jersey", V, Q, outfit.knit_material())
+        self.head.wear.append((self.jersey, V))
         o = self.o = outfit.dress(pose, style)
         self.floor = float(o["floor"])
         cotton = outfit.cotton_material()

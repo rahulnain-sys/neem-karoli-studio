@@ -866,6 +866,7 @@ class Hero:
         a = self.ob.data.attributes.new("rest", "FLOAT_VECTOR", "POINT")
         a.data.foreach_set("vector", self.N.astype(np.float32).ravel())
         self.hairs, hm = {}, hair_material()
+        self.wear = []                                        # (object, resting vertices) of anything worn on the neck
         nN = normals(self.N, self.F)
         for k, (q, c, r) in hair_groups(D0, E, density, look=look if lo is not None else None).items():
             self.hairs[k] = (q, curves_object(k, q.points(self.N, nN), c, r*min(2.4, density**-.9), hm))      # fewer hairs in wide shots are thicker: same fullness
@@ -983,6 +984,10 @@ class Hero:
         self.v = v
         self.ob.data.vertices.foreach_set("co", v.astype(np.float32).ravel())
         self.ob.data.update()
+        for o, V in self.wear:                                 # a collar moves with the neck it sits on
+            k = ss(6.35+nz, 7.25+nz, V[:, 2]+.35*ss(-.9, .1, V[:, 1]))[:, None]
+            o.data.vertices.foreach_set("co", (V*(1-k)+((V-self.pivot) @ R.T+self.pivot)*k).astype(np.float32).ravel())
+            o.data.update()
         n = normals(v, self.F)
         for k, (q, o) in self.hairs.items():
             if only is None or k in only:

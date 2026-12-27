@@ -232,6 +232,62 @@ def boundary(p, q):
     return sorted((l for l in loops if len(l) > 12), key=lambda l: -p[l, 2].mean())
 
 
+JERSEY = (.225, .0095, .0140)                                                 # deep red, measured on the photograph by the river
+
+
+def high_neck(N, F, ribs=104, per=8, rows=22):
+    """The red ribbed high-neck he wears below everything: a knitted tube laid on the skin of the neck (N, F at rest)."""
+    from mathutils import Vector
+    from scipy.ndimage import gaussian_filter
+    t = hero.Surface(N, F).tree
+    m = ribs*per
+    a = np.linspace(0, 2*np.pi, m, endpoint=False)
+    dx, dy = np.sin(a), -np.cos(a)                                             # a = 0 is the throat
+    lo, hi = 6.075-.105*np.cos(a), 6.735-.150*np.cos(a)                         # lower in front, higher at the nape
+    s = np.linspace(0, 1, rows)[:, None]
+    Z = lo*(1-s)+hi*s
+    Y0 = -.20-.16*(Z-6.0)
+    r = np.full(Z.shape, np.nan)
+    for i in range(rows):
+        for j in range(0, m, 4):
+            h = t.ray_cast(Vector((0, Y0[i, j], Z[i, j])), Vector((dx[j], dy[j], 0)), 1.6)
+            if h[0] is not None:
+                r[i, j] = h[3]
+    for i in range(rows):                                                      # fill between the rays and over any gap
+        k = np.where(np.isfinite(r[i]))[0]
+        r[i] = np.interp(np.arange(m), np.r_[k-m, k, k+m], np.tile(r[i, k], 3))
+    for i in range(1, rows):                                                   # stay on the neck: do not climb out along the chin
+        r[i] = np.minimum(r[i], r[i-1]+.012)
+    r = gaussian_filter(np.minimum(r, 1.12), (1.2, 14), mode=("nearest", "wrap"))
+    e = np.linspace(0, 1, rows)[:, None]
+    off = .046+.016*hero.ss(.80, 1.0, e)
+    rib = .011*np.cos(ribs*a)[None]*(1-.55*hero.ss(.90, 1.0, e))
+    P = [np.stack([dx*(r[i]+off[i]+rib[i]), Y0[i]+dy*(r[i]+off[i]+rib[i]), Z[i]], 1) for i in range(rows)]
+    for up, inw in ((.016, .016), (.018, .040), (.004, .058), (-.05, .066)):   # rolled edge that turns in to the skin
+        q = r[-1]+off[-1]+.4*rib[-1]-inw
+        P.append(np.stack([dx*q, Y0[-1]+dy*q, Z[-1]+up], 1))
+    n = len(P)
+    i, j = np.meshgrid(np.arange(n-1), np.arange(m), indexing="ij")
+    g = lambda i, j: (i*m+j % m).ravel()
+    return np.concatenate(P), np.stack([g(i, j), g(i, j+1), g(i+1, j+1), g(i+1, j)], 1)
+
+
+def knit_material(color=JERSEY):
+    """Soft wool knit."""
+    from mesh import mat
+    m = mat("knit", color, .95, Sheen_Weight=.45, Sheen_Roughness=.5)
+    nt = m.node_tree
+    N, L = nt.nodes.new, nt.links.new
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Specular IOR Level"].default_value = .15
+    b.inputs["Sheen Tint"].default_value = (.85, .45, .42, 1)
+    n, k = N("ShaderNodeTexNoise"), N("ShaderNodeBump")
+    n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = 46, 4
+    k.inputs["Strength"].default_value, k.inputs["Distance"].default_value = .5, .006
+    L(n.outputs[0], k.inputs["Height"]), L(k.outputs[0], b.inputs["Normal"])
+    return m
+
+
 def _loop(p, l, n=160, smooth=14):
     """A boundary loop as an even, smooth closed curve."""
     L = p[l]
@@ -267,7 +323,8 @@ def trims(p, q, nk, tree=None):
     out = L-c
     out[:, 2] = 0
     out /= np.linalg.norm(out, axis=1, keepdims=True)
-    up = np.array([0, 0, 1.0])-out*.34                                         # leans in towards the neck
+    L = L+out*.035                                                             # room for the high-neck worn below
+    up = np.array([0, 0, 1.0])-out*.10
     up /= np.linalg.norm(up, axis=1, keepdims=True)
     k = slice(2, -1)                                                           # small opening at the throat
     T = [("cloth", *_band(L[k], up[k], out[k], .235, closed=False))]
