@@ -170,7 +170,7 @@ def run(name, preview=None, samples=18):
         eb = head_box(fig, cam, W, H, .72, -1.52, -.95, 7.57, 8.16)
         json.dump(dict(mouth=mb, eyes=eb), open(base+".json", "w"))
         for t in mouths if full else []:
-            fig.head.set(hero.face(t), turn, gz, only=("beard", "moust"))
+            fig.head.set(hero.face(t), turn, gz, only=("beard", "moust", "stubble"))
             lightrig.render(png, box=mb, size=(W, H))
             save(Image.open(png).convert("RGBA"), f"{base}_{t}.webp", 90)
         fig.head.set(hero.face(), turn, gz)

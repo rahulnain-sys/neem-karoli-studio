@@ -934,7 +934,7 @@ class Hero:
         from sdf import Grid, union
         D = self.D
         up, lo = D["h_helper-upper-teeth"], D["h_helper-lower-teeth"]
-        tm = mat("teeth", (.50, .43, .32), .25, Subsurface_Weight=.12, Subsurface_Scale=.02)
+        tm = mat("teeth", (.37, .30, .21), .30, Subsurface_Weight=.12, Subsurface_Scale=.02)
         gm = mat("gum", (.36, .085, .075), .35, Subsurface_Weight=.2, Subsurface_Scale=.03)
         self.jaw = []
         yf, zc = min(up[:, 1].min(), lo[:, 1].min())+.045, .5*(up[:, 2].min()+lo[:, 2].max())
@@ -950,7 +950,7 @@ class Hero:
                 t = arc/.40                                       # walk along the dental arch
                 arc += w/2+.002
                 for s_ in (1, -1):
-                    c = (s_*a*np.sin(t), yf+(0 if top else .028)+b*(1-np.cos(t)), zc+(.088 if top else -.074))
+                    c = (s_*a*np.sin(t), yf+(0 if top else .028)+b*(1-np.cos(t)), zc+(.088 if top else -.126))              # lower row sits behind the lip: only a hint shows, even on a wide "aa"
                     e = g.ellipsoid(c, (w*.60, .040+.018*(i > 3), (.076 if top else .070)-.008*(i > 3)), np.array(Rot.from_euler("z", s_*np.degrees(np.arctan2(b*np.sin(t), a*np.cos(t))), degrees=True).as_matrix()))
                     d = e if d is None else union(d, e, .010)
                     q = g.sphere((c[0]*.98, c[1]+.012, c[2]+sg*.070), .062)
@@ -958,7 +958,7 @@ class Hero:
             objs = [make_mesh("teeth", *g.mesh(d), tm), make_mesh("gum", *g.mesh(gum), gm)]
             if not top:
                 g = Grid((-.34, yf, zc-.40), (.34, yf+.95, zc+.14), .014)
-                tg = union(g.ellipsoid((0, yf+.36, zc-.085), (.215, .30, .075)), g.ellipsoid((0, yf+.62, zc-.14), (.23, .30, .16)), .10)
+                tg = union(g.ellipsoid((0, yf+.36, zc-.120), (.215, .30, .075)), g.ellipsoid((0, yf+.62, zc-.14), (.23, .30, .16)), .10)
                 objs.append(make_mesh("tongue", *g.mesh(tg+.006*np.sin(38*g.x)*np.sin(33*g.y)), mat("tongue", (.42, .12, .105), .38, Subsurface_Weight=.25, Subsurface_Scale=.04)))
             self.jaw += [(o, top) for o in objs]
         self.jawmove = {k[len("hx_helper-lower-teeth_"):]: D[k].mean(0) for k in D if k.startswith("hx_helper-lower-teeth_")}
