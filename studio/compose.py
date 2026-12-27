@@ -111,7 +111,7 @@ def depth_seen(P, cam, sc, cy, q=3, steps=12):
     """How near the thing is that each pixel shows (0 horizon .. 1 beside the lens) once the camera has moved.
     Near things move more than far ones. In a 3D set every line of sight is followed from the lens outwards until it
     meets something, so things keep their shape while they pass in front of each other; where a near thing has moved
-    away, the background right beside it is carried on. Photographs move as one gently curved surface: their estimated
+    away, the background beside it is mirrored into the gap. Photographs move as one gently curved surface: their estimated
     depth misses thin things such as twigs, which would tear."""
     x, y = actor.grid(H//q, W//q)
     x, y = (x+.5)*q-.5-W/2, (y+.5)*q-.5-H/2
@@ -137,8 +137,9 @@ def depth_seen(P, cam, sc, cy, q=3, steps=12):
         mid = (lo+hi)/2
         ok = at(mid) >= mid
         lo, hi = np.where(ok, mid, lo), np.where(ok, hi, mid)
-    r = at(lo)
-    return up(np.where(r-lo <= .5*step, r, hi))
+    r, far = at(lo), at(hi)
+    m = 2*hi-far
+    return up(np.where(r-lo <= .5*step, r, np.where(at(m) <= far+step, m, hi)))       # mirror only what is background too
 
 
 def background(P, cam, t, zoom=1.0, flip=False, soft=0.0, horizon=None, wind=1.0):
