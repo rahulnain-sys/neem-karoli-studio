@@ -13,7 +13,7 @@ shant_talab:    {pano: stream, name: "शांत तालाब", tags: [pond
 jheel_din:      {pano: lakeside, name: "नीली झील", tags: [lake, river, day], views: {a: [92, -5, 52], b: [-142, -6, 52], c: [46, 0, 52], d: [-50, -3, 52]}, flow: [run, 8, 20]}
 jheel_suryoday: {pano: lakeside_sunrise, name: "सूर्योदय में नदी", tags: [lake, river, dawn, gold], views: {a: [50, -2, 52], b: [-38, -5, 52], c: [-128, -4, 52], d: [128, -3, 50]}, flow: [run, 8, 18]}
 jheel_raat:     {pano: lakeside_night, name: "रात की नदी", tags: [lake, river, night], views: {a: [52, -2, 52], b: [-52, -4, 52], c: [-132, -3, 52]}, flow: [run, 8, 10], only: {b: {stand: false}}}
-pahadi_jheel:   {pano: radkow_lake, name: "पहाड़ों की झील", tags: [lake, pond, day, hills], views: {a: [66, -3, 52], b: [112, -5, 52], c: [-170, -4, 52]}, flow: [run, 8, 9]}
+pahadi_jheel:   {pano: radkow_lake, name: "पहाड़ों की झील", tags: [lake, pond, day, hills], views: {a: [66, -3, 52], b: [112, -5, 52]}, flow: [run, 8, 9]}
 ped_jheel:      {pano: emmarentia, name: "पेड़ों से घिरी झील", tags: [lake, pond, day], views: {a: [42, -4, 52], b: [92, -4, 54], c: [-58, -4, 52]}, flow: [still, 0, 0]}
 badal_jheel:    {pano: shudu_lake, name: "बादलों वाली झील", tags: [lake, cloudy, hills], views: {a: [40, 1, 46], b: [84, 1, 46]}, flow: [still, 0, 0]}
 him_jheel:      {pano: lago_disola, name: "बर्फ़ीली झील और हिमालय", tags: [mountain, snow, lake, day], views: {a: [94, 0, 52], b: [-162, 0, 52], c: [-58, 0, 52]}, flow: [still, 0, 0]}
@@ -50,7 +50,7 @@ sanjh_van:      {pano: sunset_forest, name: "साँझ का वन", tags: 
 hara_rasta:     {pano: lush_dirt_path, name: "हरियाली का रास्ता", tags: [path, forest, village, day], views: {a: [34, -3, 52], b: [-148, -3, 52], c: [100, -2, 52]}}
 shila_gufa:     {pano: phalzer_forest_01, name: "शिला के नीचे", tags: [cave, forest, gold], views: {a: [-112, 0, 56], b: [134, 0, 54], c: [22, 0, 52]}, fx: [dust]}
 shila_van:      {pano: felsenlabyrinth, name: "शिलाओं का वन", tags: [forest, hills, day], views: {a: [-72, 0, 54], b: [52, 0, 52]}}
-vat_chhaya:     {pano: green_sanctuary, name: "वट की छाया", tags: [tree, forest, day], views: {a: [-146, 0, 54], b: [-62, 0, 54], c: [64, 0, 52]}, fx: [dust]}
+vat_chhaya:     {pano: green_sanctuary, name: "वट की छाया", tags: [tree, forest, day], views: {b: [-62, 0, 54], c: [64, 0, 52]}, fx: [dust]}      # view a showed names carved in the trunk
 gufa_van:       {pano: forest_cave, name: "वन की गुफा", tags: [cave, forest, autumn], views: {a: [86, -2, 50], b: [-58, 0, 54], c: [18, 0, 52]}}
 gufa_dwar:      {pano: cave_wall, wb: [1.13, 1.0, 0.80], name: "गुफा का द्वार", tags: [cave, waterfall, day], views: {a: [124, 0, 54], b: [-142, 0, 54], c: [8, 0, 56]}}
 patjhad:        {pano: autumn_forest_04, name: "पतझड़ का वन", tags: [forest, autumn, sunset, gold], views: {a: [52, 0, 52], b: [-152, 0, 52]}, fx: [dust]}

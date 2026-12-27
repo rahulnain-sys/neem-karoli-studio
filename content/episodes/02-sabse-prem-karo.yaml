@@ -48,7 +48,7 @@ shots:
     bell: true
     lines:
       - "तीसरी बात। भगवान को याद रखो।"
-  - place: vat_chhaya.a
+  - place: vat_chhaya.c
     take: front
     cam: left
     lines:

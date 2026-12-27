@@ -76,7 +76,7 @@ shots:
     cam: push
     lines:
       - baba: "इस गाँव में स्टेशन बनाओ। लोग मीलों पैदल चलते हैं।"
-  - place: vat_chhaya
+  - place: bada_vriksha.b
     take: right
     cam: push
     lines:

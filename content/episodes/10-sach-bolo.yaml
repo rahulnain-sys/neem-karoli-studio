@@ -37,7 +37,7 @@ shots:
     bell: true
     lines:
       - "सच, इस तालाब के जल जैसा है।"
-  - place: pahadi_jheel.c
+  - place: jheel_din.b
     take: front
     cam: push
     lines:
