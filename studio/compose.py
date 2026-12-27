@@ -107,25 +107,27 @@ def layout(P, zoom=1.0, horizon=None):
     return sc, float(np.clip(cy, m, P.h-m)) if P.h > 2*m else P.h/2
 
 
-def depth_seen(P, cam, sc, cy, q=3, steps=12):
+def depth_seen(P, cam, sc, cy, gentle=False, q=3, steps=12):
     """How near the thing is that each pixel shows (0 horizon .. 1 beside the lens) once the camera has moved.
     Near things move more than far ones. In a 3D set every line of sight is followed from the lens outwards until it
     meets something, so things keep their shape while they pass in front of each other; where a near thing has moved
     away, the background beside it is mirrored into the gap. Photographs move as one gently curved surface: their estimated
-    depth misses thin things such as twigs, which would tear."""
+    depth misses thin things such as twigs, which would tear. So do blurred backgrounds, where a sharp edge would show."""
+    gentle = gentle or P.solid is None
+    near = P.gentle if gentle else P.solid
     x, y = actor.grid(H//q, W//q)
     x, y = (x+.5)*q-.5-W/2, (y+.5)*q-.5-H/2
-    z = P.layers.shape[1]/P.w
+    z = near.shape[1]/P.w
     up = lambda n: cv2.resize(n.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
 
     def at(n):
         s, k = 1+(cam.z-1)*(.45+.9*n), .30+1.2*n
         mx, my = ((x/s-cam.x*k)*sc+P.w/2+.5)*z-.5, ((y/s-cam.y*k)*sc+cy+.5)*z-.5
-        return cv2.remap(P.layers, mx.astype(np.float32), my.astype(np.float32),
-                         cv2.INTER_NEAREST if P.solid else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-    if not P.solid:
-        return up(at(at(np.float32(P.layers.mean()))))
-    step = max(float(P.layers.max()), .08)/steps
+        return cv2.remap(near, mx.astype(np.float32), my.astype(np.float32),
+                         cv2.INTER_LINEAR if gentle else cv2.INTER_NEAREST, borderMode=cv2.BORDER_REPLICATE)
+    if gentle:
+        return up(at(at(np.float32(near.mean()))))
+    step = max(float(near.max()), .08)/steps
     lo, found = np.zeros(x.shape, np.float32), np.zeros(x.shape, bool)
     for i in range(steps, 0, -1):                                    # the first layer from the lens that has something in it
         n = np.float32(i*step)
@@ -148,7 +150,7 @@ def background(P, cam, t, zoom=1.0, flip=False, soft=0.0, horizon=None, wind=1.0
     bg = P.soft(soft) if soft else P.pic
     X, Y = actor.grid(H, W)
     sc, cy = layout(P, zoom, horizon)
-    near = depth_seen(P, cam, sc, cy)
+    near = depth_seen(P, cam, sc, cy, soft > 0)
     s = 1+(cam.z-1)*(.45+.9*near)
     k = .30+1.2*near
     mx = (((X-W/2)/s-cam.x*k)*sc+P.w/2).astype(np.float32)

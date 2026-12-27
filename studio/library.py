@@ -128,9 +128,9 @@ class Plate:
         inv = root**2
         self.inv = up(cv2.GaussianBlur(cv2.dilate(inv, np.ones((3, 3), np.uint8)), (0, 0), 1.6))      # 1/metres
         self.near = np.clip(self.inv*2.6, 0, 1)
-        self.solid = self.info.get("kind") == "set"           # 3D sets know how far every pixel is; photographs only roughly
         n = np.clip(inv*2.6, 0, 1)
-        self.layers = layers(n) if self.solid else cv2.GaussianBlur(n, (0, 0), 36).astype(np.float32)
+        self.gentle = cv2.GaussianBlur(n, (0, 0), 36).astype(np.float32)
+        self.solid = layers(n) if self.info.get("kind") == "set" else None      # 3D sets know how far every pixel is, photographs only roughly
         self.lum = up(cv2.resize(rgb.mean(2), (self.w//8, self.h//8), interpolation=cv2.INTER_AREA))
         self.wet = bool(self.water.mean() > .004 and self.info.get("wet", 1))     # wet: 0 for lakes seen from a mountain
         self.green = bool(self.leaf.mean() > .03)
