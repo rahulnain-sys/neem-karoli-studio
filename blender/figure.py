@@ -71,6 +71,24 @@ def under(V, out, blanket, faces, gap=.085):
     return V
 
 
+def pierced(V, blanket, faces, core=(0, -.2, 5.0)):
+    """Which points lie on the outer side of the blanket that should cover them."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    t = BVHTree.FromPolygons([tuple(p) for p in blanket], [tuple(int(i) for i in f) for f in faces])
+    out = np.zeros(len(V), bool)
+    for i, p in enumerate(V):
+        q, n, _, _ = t.find_nearest(Vector(p), .45)
+        if q is None:
+            continue
+        q, n = np.array(q), np.array(n)
+        n = n*np.sign(n @ (q-np.array(core)))
+        d = p-q
+        h = d @ n
+        out[i] = h > -.045 and np.linalg.norm(d-h*n) < .05
+    return out
+
+
 def tuck_in(D, blanket, faces, rows=44, gap=.11):
     """Standing: folds of the dhoti that came through the blanket at the back are drawn in below it."""
     from mathutils.bvhtree import BVHTree
@@ -150,6 +168,9 @@ class Figure:
             c = joint("neck01")*[1, 1, 0]
             flat = lambda V: (V*[1, 1, 0]-c)/np.linalg.norm(V*[1, 1, 0]-c, axis=1, keepdims=True)
             trims = [(k, under(V, flat(V), *bl) if k == "cloth" else V, Q) for k, V, Q in trims]
+        for i, (kind, V, Q) in enumerate(trims):                 # parts of the collar that would come through the blanket are left out
+            if kind == "cloth":
+                trims[i] = kind, V, Q[~pierced(V, np.asarray(o["blanket"], float), o["blanket_f"])[Q].any(1)]
         for kind, V, Q in trims+([edge] if edge else []):
             m = cotton if kind == "cloth" else mat("button", (.50, .42, .30), .35)
             self.trims.append((make_mesh(kind, V, Q, m), np.asarray(V, float)))

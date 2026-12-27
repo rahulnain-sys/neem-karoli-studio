@@ -45,6 +45,10 @@ shots:
     look: memory        # optional colour mood: natural warm night memory
     side: 0.35          # optional: metres right (+) or left (-) of centre, for sit and stand takes
     dist: 2.8           # optional: metres from the camera, for sit and stand takes
+    x: 430              # optional, face and half-figure takes: move him sideways (0-1080, middle is about 540) so nothing sits right behind his ears
+    size: 1.08          # optional: larger or smaller; go above 1.05 when he stands off-centre, or the edge of the blanket shows
+    horizon: 0.34       # optional: height of the horizon behind him (0 top, 1 bottom)
+    zoom: 1.15          # optional: how much of the place is seen (above 1 = more)
     cast:               # optional people and props (stories only), each with side and dist in metres
       - {name: couple, side: -0.4, dist: 3.4}
       - {name: sainik, side: 0.8, to: 0.4, time: 2}      # walks from side to `to`

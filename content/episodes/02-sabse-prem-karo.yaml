@@ -11,6 +11,8 @@ shots:
   - place: baramda.a
     take: front
     cam: push
+    horizon: 0.34        # the door garland hangs clear above his head
+    zoom: 1.15
     lines:
       - "बेटा, इतना परेशान क्यों है?"
   - place: baramda.c
@@ -51,7 +53,7 @@ shots:
     cam: left
     lines:
       - "काम हाथ से करो, पर मन में, राम नाम चलता रहे।"
-  - place: van_dhara.a
+  - place: kaai_nala.a
     take: teach
     cam: push
     bell: true

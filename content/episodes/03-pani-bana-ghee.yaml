@@ -39,6 +39,8 @@ shots:
   - place: kuti.c
     take: front
     cam: push
+    x: 430              # he covers the lamp niche behind him
+    size: 1.08
     lines:
       - baba: "अरे, घबराता क्यों है?"
   - place: baramda.b
