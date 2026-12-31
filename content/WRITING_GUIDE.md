@@ -62,7 +62,7 @@ shots:
 **Takes that speak.** Face: `front` `left` `right` `low` (from below) `profile`. Half figure: `bless` (open palm) `teach` (raised finger) `namaste`. Whole figure: `sit` `sit_bless` `stand` `stand_bless`. Or let the director rotate angles for you: `talk` (a face angle) or `gesture` (a half-figure one).
 **Silent takes:** `sit_left` `sit_right` `sit_back` `stand_side` `stand_back`.
 
-**Cast:** `couple` (old husband and wife) · `dada` · `dadi` · `babu` (ticket collector) · `sainik` (soldier) · `gaonwale` (three villagers) · `rasoiya` (cook) · `videshi` (Western seeker, seated) · `balak` (boy) · `bhakt` (devotees seen from behind) · `rail` (steam engine, for the railway views; `to_dist` makes it come closer)
+**Cast:** `couple` (old husband and wife) · `dada` · `dadi` · `babu` (ticket collector) · `sainik` (soldier) · `gaonwale` (three villagers) · `rasoiya` (cook) · `videshi` (Western seeker, seated) · `doctor` (Western doctor in a white coat) · `sadhak` (the same man seated in a kurta) · `balak` (boy) · `bhakt` (devotees seen from behind) · `rail` (steam engine, for the railway views; `to_dist` makes it come closer)
 
 **Places:** run `./run.sh places` for the full list with tags and how often each was used. The catalogue picture is `library/catalogue.jpg`.
 

@@ -1,0 +1,82 @@
+title: "जब बाबा ने एक डॉक्टर को चेचक मिटाने भेजा"
+hook: "डॉक्टर, दिल्ली जाओ!"
+type: story
+raga: desh
+source: "डॉक्टर लैरी ब्रिलियंट का अपना संस्मरण ('Miracle of Love' और उनकी आत्मकथा 'Sometimes Brilliant')।"
+description: |
+  एक अमेरिकी डॉक्टर शांति की खोज में हिमालय आया, और बाबा ने उसे सेवा के सबसे बड़े काम पर भेज दिया। 🙏
+  चेचक का अंत उन लाख से ज़्यादा स्वास्थ्यकर्मियों की मेहनत है, जो घर-घर गए।
+  आपके लिए सेवा का क्या मतलब है? कमेंट में लिखें।
+hashtags: [LarryBrilliant, Seva, BabaKiKatha, SmallpoxEradication]
+shots:
+  - place: gaon.d
+    cam: push
+    look: memory
+    lines:
+      - "एक समय था, जब चेचक का नाम सुनते ही, पूरा गाँव काँप उठता था।"
+  - place: parvat_shrinkhala.c
+    cam: push
+    cast: [{name: doctor, side: -0.3, dist: 4.4}]
+    lines:
+      - "उन्हीं दिनों, लैरी नाम का एक अमेरिकी डॉक्टर, हिमालय आया।"
+  - place: cheed_dhoop.a
+    cam: push
+    cast: [{name: sadhak, side: 0, dist: 3.0}]
+    lines:
+      - "वह बाबा के आश्रम में रहकर, साधना करने लगा।"
+  - place: upvan.a
+    take: front
+    cam: push
+    lines:
+      - "बाबा उसे प्यार से बुलाते।"
+      - baba: "डॉक्टर अमेरिका!"
+  - place: sadabahar_van.b
+    take: teach
+    cam: push
+    bell: true
+    lines:
+      - "फिर एक दिन, बाबा ने कहा।"
+      - baba: "दिल्ली जाओ। चेचक को मिटाना है।"
+  - place: dhoop_shikhar.b
+    take: right
+    cam: push
+    lines:
+      - baba: "चेचक मिट जाएगी। यह दुनिया को, भगवान का उपहार है।"
+  - place: hara_maidan.c
+    cam: push
+    cast: [{name: doctor, side: 0, dist: 3.8}]
+    lines:
+      - "डॉक्टर हैरान था। ऐसा काम, उसने पहले कभी नहीं किया था।"
+  - place: rail_dibba.a
+    cam: push
+    cast: [{name: doctor, side: 0, dist: 4.2}]
+    lines:
+      - "पर गुरु की बात मानकर, वह सत्रह घंटे की रेल से, दिल्ली पहुँचा।"
+  - place: v_chitthi.b
+    cam: push
+    lines:
+      - "वहाँ वह, विश्व स्वास्थ्य संगठन के दल से जुड़ गया।"
+  - place: gaon_rasta.a
+    cam: push
+    cast: [{name: doctor, side: -0.95, dist: 4.4}, {name: gaonwale, side: 0.35, dist: 4.8}]
+    lines:
+      - "एक लाख से ज़्यादा लोग, गाँव गाँव निकल पड़े।"
+  - place: kutir.b
+    cam: push
+    cast: [{name: doctor, side: 0.55, dist: 4.6, expose: 1.3, flip: true}]
+    lines:
+      - "बीस महीनों तक, हर महीने, घर घर दस्तक दी गई।"
+  - place: khet_sadak.c
+    cam: up
+    lines:
+      - "उन्नीस सौ पचहत्तर में, भारत में चेचक का आख़िरी मरीज़ मिला।"
+  - place: bhor_gulabi.b
+    cam: right
+    lines:
+      - "और उन्नीस सौ अस्सी में, पूरी दुनिया, चेचक से मुक्त घोषित हुई।"
+  - place: chattan_bhor.a
+    take: bless
+    cam: pull
+    halo: 0.6
+    lines:
+      - "सच्चा गुरु, दुनिया से भागना नहीं, दुनिया की सेवा करना सिखाता है।"

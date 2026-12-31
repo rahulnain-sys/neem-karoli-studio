@@ -5,7 +5,7 @@ head outline in every picture, one shape for all of them (each photo has its own
 were only measured; no photo pixels are used anywhere. Wrinkles, brows, moustache and beard follow lines traced on the
 photos (traces.py) and projected on the surface through the recovered cameras.
 """
-import glob, hashlib, json, os
+import contextlib, glob, hashlib, json, os
 import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation as Rot
@@ -30,7 +30,8 @@ def cached(name, *sources):
     p = os.path.join(CACHE, f"{stem}-{k.hexdigest()[:8]}{ext}")
     if not os.path.exists(p):
         for old in glob.glob(os.path.join(CACHE, f"{stem}-*{ext}")):
-            os.remove(old)
+            with contextlib.suppress(FileNotFoundError):        # another process may have tidied up already
+                os.remove(old)
     return p
 
 
@@ -567,13 +568,13 @@ class Strands:
         return self.at(N)[:, None]+np.einsum("nij,nsi->nsj", self.frame(N, n), self.loc)
 
 
-def full_scalp(N):
-    """An ordinary head of hair, on the same head topology."""
+def full_scalp(N, drop=0.0):
+    """An ordinary head of hair, on the same head topology; `drop` lowers the hairline above the forehead."""
     c = np.array([0, -.42, 7.95])
     q = N-c
     az = np.degrees(np.arctan2(np.abs(q[:, 0]), -q[:, 1]))
     low = np.interp(az, [0, 25, 48, 66, 84, 100, 125, 180], [8.44, 8.40, 8.20, 7.86, 7.72, 7.52, 7.12, 7.02])
-    return ss(-.05, .07, N[:, 2]-low)
+    return ss(-.05, .07, N[:, 2]-low+drop*ss(100, 55, az))
 
 
 TONES = {   # chance of a dark hair, light range, dark colour
@@ -653,7 +654,7 @@ def hair_groups(D, E, density=1.0, seed=7, look=None):
     if style == "none":
         return G
     if style != "baba":                                                  # combed: "short" for men, "parted" for women
-        w = full_scalp(N)*(1-ss(.05, .5, np.clip(E["ear"], 0, 1)))
+        w = full_scalp(N, look.get("hairline", 0))*(1-ss(.05, .5, np.clip(E["ear"], 0, 1)))
         if look.get("hat"):                                               # nothing grows through a turban or cap
             w = w*(1-ss(8.00, 8.16, N[:, 2]-.10*N[:, 1]))
         q = Strands(N, F, nN, w, 60000*density, rng)
@@ -844,7 +845,7 @@ class Hero:
             E["h"] = E["h"]*look.get("wrinkles", .25)
             E["fine"] = E["fine"]*look.get("wrinkles", .25)
             E["beard"], E["moust"] = E["beard"]*min(1, look.get("beard", 0)), E["moust"]*min(1, look.get("moust", 0))
-            E["hair"] = 0*E["hair"] if look.get("hair") == "none" else full_scalp(D0["N"].astype(float))*2.2
+            E["hair"] = 0*E["hair"] if look.get("hair") == "none" else full_scalp(D0["N"].astype(float), look.get("hairline", 0))*2.2
         self.eye_r = 1.0
         self.N, self.F = D["N"].astype(np.float64), D["F"]
         self.C = eye_centres(D)

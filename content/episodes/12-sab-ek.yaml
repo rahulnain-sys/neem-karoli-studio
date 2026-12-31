@@ -1,0 +1,75 @@
+title: "सब एक, बाबा की सबसे छोटी और सबसे गहरी सीख"
+hook: "बस दो शब्द"
+type: gyan
+raga: yaman
+source: "बाबा अक्सर बस इतना कहते थे, 'सब एक' (राम दास और कृष्ण दास के संस्मरण)। बाकी शब्द उसी सीख से प्रेरित हैं, बाबा का ऐतिहासिक कथन नहीं।"
+description: |
+  बाबा लंबे प्रवचन नहीं देते थे। अक्सर बस दो शब्द कहते थे, सब एक। 🙏
+  आज किसी अनजान में, किसी अपने को देखकर देखिए।
+  आपको यह बात कब सच लगी? कमेंट में लिखें।
+hashtags: [SabEk, SubEk, SpiritualGyan, Motivation]
+shots:
+  - place: ghati_jharna.a
+    take: front
+    cam: push
+    lines:
+      - "बस दो शब्द याद रख, बेटा। सब एक।"
+  - place: van_dhara.a
+    take: left
+    cam: push
+    lines:
+      - "यह छोटी सी धारा, अपने को अलग समझती है।"
+  - place: jheel_din.c
+    take: right
+    cam: push
+    lines:
+      - "वह बड़ी नदी भी, अपने को अलग समझती है।"
+  - place: samudra_khadi.b
+    take: teach
+    cam: push
+    lines:
+      - "पर पहुँचना दोनों को, सागर में ही है।"
+  - place: samudra_dhundh.b
+    take: front
+    cam: push
+    bell: true
+    lines:
+      - "वहाँ जाकर पूछ, कौन सी बूँद, किस नदी की है?"
+  - place: v_diya.b
+    take: left
+    cam: push
+    expose: 1.35
+    lines:
+      - "दीये अलग अलग हैं, पर उजाला एक है।"
+  - place: cheed_dhoop.b
+    take: teach
+    cam: push
+    lines:
+      - "पेड़ अलग अलग हैं, पर धरती एक है।"
+  - place: sanjh_van.a
+    take: right
+    cam: push
+    lines:
+      - "फिर इंसान को देखकर, तू क्यों बाँटता है?"
+  - place: sandhya_sadak.b
+    take: low
+    cam: push
+    lines:
+      - "किसी को छोटा, किसी को बड़ा, क्यों कहता है?"
+  - place: sanjh_pahad.a
+    take: bless
+    cam: push
+    bell: true
+    lines:
+      - "जो तेरे भीतर बैठा है, वही उसके भीतर भी है।"
+  - place: hari_ghati.b
+    take: sit
+    cam: push
+    lines:
+      - "आज जिससे भी मिले, मन में बस इतना कह।"
+  - place: shikhar_suryast.b
+    take: namaste
+    cam: pull
+    halo: 0.6
+    lines:
+      - "सब एक।"

@@ -25,6 +25,9 @@ WHO = {
     "yuvak": dict(body=dict(gender=1, age=.55, weight=.45, muscle=.5, height=.55), face={}, look=dict(skin=TAN, tone="black", hair="short", moust=.35, wrinkles=.05), wear=[("pants", (.80, .77, .70)), ("shirt", (.80, .74, .60)), ("gamcha", (.65, .10, .05))]),
     "rasoiya": dict(body=dict(gender=1, age=.66, weight=.66, muscle=.5, height=.48), face={"head/head-fat-incr": .5}, look=dict(skin=BROWN, tone="black", hair="short", moust=1, wrinkles=.2), wear=[("dhoti", (.84, .80, .72)), ("shirt", (.86, .84, .78), "short"), ("gamcha", (.70, .12, .05))]),
     "videshi": dict(body=dict(gender=1, age=.62, weight=.44, muscle=.42, height=.60, race=(0, .05, .95)), face={"nose/nose-point-up": .2}, look=dict(skin=PALE, tone="brown", moust=1, beard=1, hair="short", wrinkles=.3), wear=[("dhoti", (.88, .86, .80)), ("shirt", (.88, .86, .80)), ("shawl", (.60, .30, .10))]),
+    # one man, twice: as a guest of the ashram and at work (a general figure, nobody's portrait)
+    "sadhak": dict(body=dict(gender=1, age=.57, weight=.45, muscle=.46, height=.60, race=(0, .05, .95)), face={"chin/chin-width-incr": .5, "nose/nose-volume-incr": .2}, look=dict(skin=PALE, tone="black", hair="short", hairline=.20, brow=.5, squint=-.55, wrinkles=.1), wear=[("dhoti", (.88, .86, .80)), ("shirt", (.80, .62, .36)), ("shawl", (.52, .13, .07))]),
+    "doctor": dict(body=dict(gender=1, age=.57, weight=.45, muscle=.46, height=.60, race=(0, .05, .95)), face={"chin/chin-width-incr": .5, "nose/nose-volume-incr": .2}, look=dict(skin=PALE, tone="black", hair="short", hairline=.20, brow=.5, squint=-.55, wrinkles=.1), wear=[("shoes", (.10, .07, .05)), ("pants", (.17, .15, .12)), ("coat", (.84, .84, .82), None, .45, 1.55), ("stethoscope",)]),
     "balak": dict(body=dict(gender=.8, age=.24, weight=.45, muscle=.45, height=.5), face={}, look=dict(skin=BROWN, tone="black", hair="short", brow=.6, wrinkles=0), wear=[("pants", (.42, .34, .22)), ("shirt", (.70, .30, .10))]),
 }
 # sprite: people as (who, pose, x, y, turn), camera height and distance (dm), canvas
@@ -38,6 +41,8 @@ CAST = {
     "gaonwale": dict(people=[("kisan", "stand_namaste", -6.6, .8, 16), ("mahila", "stand_namaste", -.9, 0, 4), ("yuvak", "stand_namaste", 4.6, 1.2, -14)], size=(1300, 1100)),
     "rasoiya": dict(people=[("rasoiya", "stand_stir", 0, 0, 52)], size=(800, 1200)),
     "videshi": dict(people=[("videshi", "seated_namaste", 0, 0, 24)], size=(900, 900), seated=True),
+    "sadhak": dict(people=[("sadhak", "seated_namaste", 0, 0, -22)], size=(900, 900), seated=True),
+    "doctor": dict(people=[("doctor", "stand_ticket", 0, 0, 30)], size=(700, 1200)),
     "balak": dict(people=[("balak", "stand_namaste", 0, 0, 18)], size=(560, 1000)),
     "bhakt": dict(people=[("mahila2", "seated_namaste", -9.5, 0, 176), ("kisan", "seated_namaste", 0, -1.5, 184), ("mahila", "seated_namaste", 9.2, .3, 190)], size=(1500, 760), seated=True),
 }
@@ -116,7 +121,7 @@ class Person:
         x, M = H.pose(lo, poses.make(pose, P))
         self.lo, self.x, self.M, self.P, self.pose = lo, x, M, P, pose
         self.head = hero.Hero(density, level, lo=lo, look=look)
-        self.head.set(dict(squint=-.18, smile=.45, brow_in=.15), (4 if "namaste" in pose else 0, 0, 0), (0, -4))
+        self.head.set(dict(squint=look.get("squint", -.18), smile=.45, brow_in=.15), (4 if "namaste" in pose else 0, 0, 0), (0, -4))
         _, F, _, _, _, FG = H.base()
         f = FG["body"]
         base_c = hero.low_shape()[F[f]].mean(1)
@@ -236,10 +241,11 @@ class Person:
         p, q, _ = self._torso(("lowerarm01",), .6, .09)
         self.add("blouse", *hero.subdivide(p, q, 1)[:2], cloth(col), .02)
 
-    def coat(self, col, belt=None):
+    def coat(self, col, belt=None, flare=.34, cut=.95):
+        """`cut`: where the skirt of the coat begins; it must lie above the legs, so higher up on tall people."""
         from world_kit import lathe
-        p, q, _ = self._torso(("lowerarm",), .95, .20, -.05)
-        p, q = self.tail(p, q, -1.1, .34)
+        p, q, _ = self._torso(("lowerarm",), cut, .20, -.05)
+        p, q = self.tail(p, q, -1.1, flare)
         p, q, _ = hero.subdivide(p, q, 1)
         top = np.where(p[:, 2] > self.nk[2]-.8)[0]
         p = self.wear_sim(p, q, [(top, .8, None)], (1.05, 1.05, 1.04), 26, bend=1.2, stiff=20)
@@ -260,6 +266,33 @@ class Person:
             r = [np.max((ring[:, :2]-c[:2]) @ [np.sin(t), -np.cos(t)])+.05 for t in a]
             v = [(c[0]+r_*np.sin(t), c[1]-r_*np.cos(t), z+h) for h in (-.20, .20) for t, r_ in zip(a, r)]
             self.add("belt", v, [(i, (i+1) % 48, 48+(i+1) % 48, 48+i) for i in range(48)], pbr.material("brown_leather", 1.5, .6, bright=.8), .05)
+
+    def stethoscope(self):
+        """Hangs around the neck over the coat."""
+        import bpy
+        from mesh import mat
+        from world_kit import lathe
+        n = self.nk
+        coat = self.layers[-1][0]
+
+        def on(x, z):                                                    # a point just in front of the coat
+            k = np.hypot(coat[:, 0]-x, coat[:, 2]-z) < .32
+            return x, (coat[k, 1].min() if k.any() else n[1]-1.0)-.07, z
+        m = mat("rubber", (.012, .013, .016), .38)
+        side = lambda s: [(0, n[1]+.95, n[2]+.42), (.62*s, n[1]+.72, n[2]+.36), (.98*s, n[1]-.05, n[2]+.16), on(.80*s, n[2]-.62), on(.58*s, n[2]-1.30), on(.30*s, n[2]-1.95), on(.05*s, n[2]-2.30)]
+        end = on(.16, n[2]-3.05)
+        for path in (side(-1), side(1), [on(0, n[2]-2.25), on(.04, n[2]-2.65), end]):
+            c = bpy.data.curves.new("stethoscope", "CURVE")
+            c.dimensions, c.bevel_depth, c.bevel_resolution, c.resolution_u = "3D", .050, 4, 10
+            s = c.splines.new("NURBS")
+            s.points.add(len(path)-1)
+            for p, q in zip(s.points, path):
+                p.co = (*q, 1)
+            s.use_endpoint_u, s.order_u = True, 4 if len(path) > 3 else 3
+            o = bpy.data.objects.new("stethoscope", c)
+            c.materials.append(m)
+            bpy.context.scene.collection.objects.link(o)
+        lathe([(0, .10), (.10, .10), (.21, .07), (.23, .02), (.21, 0), (0, 0)], end, pbr.material("metal_plate", .5, .4, bright=1.8, sat=0, rough=.22, Metallic=1.0), 32, rx=np.pi/2)
 
     def shoes(self, col):
         b = self.bone

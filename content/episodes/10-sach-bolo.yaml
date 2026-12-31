@@ -15,9 +15,10 @@ shots:
     take: front
     cam: push
     lines:
-      - "बेटा, एक बात बताओ।"
-  - place: van_talab.d
+      - "बेटा, एक बात बता।"
+  - place: jheel_raat.c
     take: right
+    expose: 1.3
     cam: push
     lines:
       - "झूठ बोलकर, कभी चैन की नींद आई है?"
@@ -25,7 +26,7 @@ shots:
     take: teach
     cam: push
     lines:
-      - "एक झूठ बोलो, तो उसे छिपाना पड़ता है।"
+      - "एक झूठ बोलता है, तो उसे छिपाना पड़ता है।"
   - place: shila_van
     take: left
     cam: push
@@ -42,21 +43,21 @@ shots:
     cam: push
     lines:
       - "साफ़ है, इसलिए कुछ छिपाता नहीं।"
-  - place: ped_jheel.a
+  - place: samudra_chattan.c
     take: teach
     cam: push
     lines:
-      - "पर सुनो, सच को पत्थर मत बनाना।"
+      - "पर सुन, सच को पत्थर मत बनाना।"
   - place: ped_jheel.b
     take: bless
     cam: push
     lines:
-      - "सच बोलो, पर प्रेम से बोलो।"
+      - "सच बोल, पर प्रेम से बोल।"
   - place: van_pagdandi
     take: sit
     cam: push
     lines:
-      - "भूल हो जाए, तो मान लो। हाथ जोड़कर कह दो, मुझसे गलती हुई।"
+      - "भूल हो जाए, तो मान ले। हाथ जोड़कर कह दे, मुझसे गलती हुई।"
   - place: van_pagdandi
     take: namaste
     cam: push
@@ -67,7 +68,7 @@ shots:
     cam: push
     bell: true
     lines:
-      - "आज से, बस एक काम करना। सबसे प्रेम करो, और सच बोलो।"
+      - "आज से, बस एक काम कर। सबसे प्रेम करो, और सच बोलो।"
   - place: jheel_din.a
     take: low
     cam: pull

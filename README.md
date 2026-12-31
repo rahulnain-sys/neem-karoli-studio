@@ -43,7 +43,7 @@ script (YAML) ─► scene director ─► a different place and angle for every
 library (pre-rendered, in this repo)                    ▼
   Baba: 17 performances ─► re-lit to match each place ─► compositor ─► mp4 + cover + post text
   places: real landscapes + 3D sets, with depth, water, sky and leaf maps
-  cast: 11 people / groups and a steam engine        original tanpura / bansuri score + ambience ─┘
+  cast: 13 people / groups and a steam engine        original tanpura / bansuri score + ambience ─┘
 ```
 
 - **Baba** is a full 3D model. His head was solved from twelve photographs and archive film: 468 points and the head outline in every picture, one shape for all of them. Wrinkles, brows, moustache and beard follow lines traced on the photos (`blender/traces.py`). He has pore-level skin, about 150,000 individual hairs, a white kurta and dhoti, and the red high-neck and checked wool blanket he wore by the river at Kainchi, draped by cloth simulation. The pictures were only measured; no photo is used as a texture and no photo is animated. He is an animated character, not a deepfake.
