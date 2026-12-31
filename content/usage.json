@@ -135,5 +135,49 @@
   "nadi_kinara.a",
   "shikhar_suryast.a",
   "ghat.a"
+ ],
+ "10-sach-bolo": [
+  "van_talab.a",
+  "jheel_raat.c",
+  "pathreeli_nadi.d",
+  "shila_van.b",
+  "pahadi_jheel.a",
+  "jheel_din.b",
+  "samudra_chattan.c",
+  "ped_jheel.b",
+  "van_pagdandi.c",
+  "van_pagdandi.b",
+  "him_jheel.a",
+  "jheel_din.a"
+ ],
+ "12-sab-ek": [
+  "ghati_jharna.a",
+  "van_dhara.a",
+  "jheel_din.c",
+  "samudra_khadi.b",
+  "samudra_dhundh.b",
+  "v_diya.b",
+  "cheed_dhoop.b",
+  "sanjh_van.a",
+  "sandhya_sadak.b",
+  "sanjh_pahad.a",
+  "hari_ghati.b",
+  "shikhar_suryast.b"
+ ],
+ "11-doctor-america": [
+  "gaon.d",
+  "parvat_shrinkhala.c",
+  "cheed_dhoop.a",
+  "upvan.a",
+  "sadabahar_van.b",
+  "dhoop_shikhar.b",
+  "hara_maidan.c",
+  "rail_dibba.a",
+  "v_chitthi.b",
+  "gaon_rasta.a",
+  "kutir.b",
+  "khet_sadak.c",
+  "bhor_gulabi.b",
+  "chattan_bhor.a"
  ]
 }

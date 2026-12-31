@@ -23,7 +23,7 @@ One command makes finished videos: `./run.sh` (next 3 unused scripts), run from 
 - Baba's look: `blender/hero.py` (head, hair, expressions; `REST` is his resting face), `blender/traces.py` (wrinkles, brows, moustache, beard as traced on photos), `blender/skin.py` (skin), `blender/poses.py`, `blender/outfit.py` (clothes and blanket pattern). After any change to the face render the five fixed views with `blender/portrait.py DIR --draft` and compare them with real photographs before touching the takes. Preview takes with `blender/takes.py --preview DIR front sit`, then delete that take's folder in `assets/takes` and render it again (5-10 minutes per take on 4 CPU cores).
 - Supporting cast: `WHO` and `CAST` in `blender/people.py`.
 - The 3D tools need `./run.sh setup-3d` once.
-- Speaking new lines needs about 8 GB of memory: never run it next to a 3D render.
+- Speaking new lines needs about 8 GB of memory and every processor core: about a minute per line (longer for Baba). Never run it next to a 3D render or a video render, which slows it down eightfold.
 
 ## Rules
 - Keep the on-screen "AI एनिमेशन" label and the disclosure line in `post.txt`, and tell the user to switch on the platform's AI-content label when posting.
