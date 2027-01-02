@@ -179,5 +179,34 @@
   "khet_sadak.c",
   "bhor_gulabi.b",
   "chattan_bhor.a"
+ ],
+ "14-ek-kambal-aur": [
+  "kohra_khet.a",
+  "dhundh_pahadi.a",
+  "taaron_raat.b",
+  "him_jheel.b",
+  "dham_sanjh.b",
+  "cheed_dhundh.c",
+  "megh_parvat.a",
+  "gaon_rasta.b",
+  "him_jheel.c",
+  "badal_jheel.a",
+  "sandhya_parvat.c"
+ ],
+ "13-kaun-the-baba": [
+  "hari_ghati.c",
+  "gaon.e",
+  "kuti.d",
+  "hara_rasta.b",
+  "sanjh_pahad.b",
+  "kutir.c",
+  "patjhad.a",
+  "gaon.f",
+  "v_ghanti.b",
+  "sandhya_parvat.a",
+  "ghat_raat.a",
+  "dham_sanjh.a",
+  "bhor_gulabi.c",
+  "chattan_bhor.b"
  ]
 }

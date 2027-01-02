@@ -35,7 +35,7 @@ shots:
     cam: push
     cast: [{name: yatri, side: 0.1, dist: 4.0, to: 0.16, to_dist: 5.2}]
     lines:
-      - "दोस्त के साथ, पहाड़ चढ़कर, वह कैंची धाम पहुँचा।"
+      - "दोस्त के साथ, पहाड़ों के रास्ते, वह कैंची धाम पहुँचा।"
   - place: dham_sanjh.d
     cam: push
     lines:
