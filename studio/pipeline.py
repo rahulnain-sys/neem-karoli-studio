@@ -62,6 +62,8 @@ def validate(ep):
         for q in s.get("cast", []):
             if q.get("name") not in people:
                 e.append(f"shot {i}: unknown cast {q.get('name')!r}; use {sorted(people)}")
+            elif ("to" in q or "to_dist" in q) and not people[q["name"]].get("still"):
+                e.append(f"shot {i}: {q['name']} would slide, because people have no walking steps; leave out to / to_dist and let the camera move")
         for q in [s]+list(s.get("cast", [])):
             for w in ("side", "dist", "to", "to_dist", "time", "delay", "size", "zoom", "halo", "gap", "pause", "x", "y"):
                 if isinstance(q.get(w), str):

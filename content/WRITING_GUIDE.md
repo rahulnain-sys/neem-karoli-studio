@@ -65,6 +65,7 @@ shots:
 **Silent takes:** `sit_left` `sit_right` `sit_back` `stand_side` `stand_back`.
 
 **Cast:** `couple` (old husband and wife) · `dada` · `dadi` · `babu` (ticket collector) · `sainik` (soldier) · `gaonwale` (three villagers) · `rasoiya` (cook) · `videshi` (Western seeker, seated) · `doctor` (Western doctor in a white coat) · `sadhak` (the same man seated in a kurta) · `yatri` (young traveller with a cloth bag, seen only from behind: use him for real people, so nobody's likeness is made) · `balak` (boy) · `bhakt` (devotees seen from behind) · `rail` (steam engine, for the railway views; `to_dist` makes it come closer)
+People stand where you put them: they have no walking steps, so only `rail` may move. For a journey, show the empty road, or let `yatri` or `stand_back` look down it, on the path and with his feet above the caption (about 4 m away), and let the camera push in.
 
 **Places:** run `./run.sh places` for the full list with tags and how often each was used. The catalogue picture is `library/catalogue.jpg`.
 

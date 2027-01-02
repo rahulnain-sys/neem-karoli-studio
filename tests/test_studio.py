@@ -64,6 +64,12 @@ class Scripts(unittest.TestCase):
         for k in ("shot 1: Baba must be on screen", "shot 2: a gyan video shows Baba, and only Baba", "van_dhara.b is used twice"):
             self.assertIn(k, msg)
 
+    def test_people_do_not_slide(self):
+        shot = lambda who, **k: dict(title="x", type="story", hook="x", description="x",
+                                     shots=[dict(place="van_dhara.a", cast=[dict(name=who, dist=5, **k)], lines=["राम"])])
+        self.assertIn("yatri would slide", " ".join(pipeline.validate(shot("yatri", to_dist=3))))
+        self.assertNotIn("slide", " ".join(pipeline.validate(shot("yatri"))+pipeline.validate(shot("rail", to_dist=3))))
+
     def test_caption_groups_cover_every_word_once(self):
         w = [(x, 0, 0) for x in "एक बार की बात है, बाबा नीम करौली महाराज बैठे थे।".split()]
         g = pipeline.groups(w)

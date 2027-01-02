@@ -63,7 +63,7 @@ shots:
       - baba: "चिंता मत करो। तुम्हारा बेटा, एक महीने में लौट आएगा।"
   - place: hara_rasta.a
     cam: pull
-    cast: [{name: couple, side: -0.1, dist: 5.4, to_dist: 4.2, ease: false}]
+    cast: [{name: couple, side: -0.1, dist: 4.6}]
     lines:
       - "रास्ते में कंबल भारी लगा। भीतर से, लोहे के खनकने की आवाज़ आ रही थी।"
   - place: ghat.b
@@ -74,7 +74,7 @@ shots:
   - place: gaon.a
     cam: push
     bell: true
-    cast: [{name: couple, side: -0.55, dist: 3.9}, {name: sainik, side: 0.75, to: 0.45, dist: 3.6, time: 2.2}]
+    cast: [{name: couple, side: -0.55, dist: 3.9}, {name: sainik, side: 0.5, dist: 3.6}]
     lines:
       - "ठीक एक महीने बाद, बेटा घर लौटा।"
   - place: morcha.b

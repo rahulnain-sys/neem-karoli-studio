@@ -11,7 +11,7 @@ hashtags: [SteveJobs, MarkZuckerberg, KainchiDhamStory, BabaKiKatha]
 shots:
   - place: kohra_khet.b
     cam: push
-    cast: [{name: yatri, side: 0, dist: 3.2, to: 0.06, to_dist: 4.4}]
+    cast: [{name: yatri, side: 0.02, dist: 3.9}]
     lines:
       - "साल था, उन्नीस सौ चौहत्तर।"
       - "उन्नीस साल का एक अमेरिकी लड़का, भारत आया।"
@@ -33,7 +33,7 @@ shots:
       - "नीम करौली बाबा से।"
   - place: hari_ghati.d
     cam: push
-    cast: [{name: yatri, side: 0.1, dist: 4.0, to: 0.16, to_dist: 5.2}]
+    cast: [{name: yatri, side: -0.5, dist: 4.5}]
     lines:
       - "दोस्त के साथ, पहाड़ों के रास्ते, वह कैंची धाम पहुँचा।"
   - place: dham_sanjh.d

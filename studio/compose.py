@@ -472,8 +472,6 @@ def draw_cast(img, P, cam, q, t, T, dur, wrap, zoom, horizon, leaf=None):
     if not c.get("still"):                                            # people shift their weight
         r = .0045*np.sin(.9*T+x*3)
         M = M @ np.array([[1, -r, r*fy_], [0, 1+.0016*np.sin(1.6*T+x), -.0016*np.sin(1.6*T+x)*fy_], [0, 0, 1]])
-    if "to" in q and u < 1 and not c.get("still"):
-        M[1, 2] -= abs(np.sin(T*5.2))*.018*ppm
     if q.get("flip"):
         M = M @ np.array([[-1, 0, 2*fx_], [0, 1, 0], [0, 0, 1.0]])
     M = place(M, cam, float(np.clip(2.6/d, 0, 1)))
