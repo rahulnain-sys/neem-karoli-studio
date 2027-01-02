@@ -31,6 +31,8 @@ The first run also sets up Python packages and downloads the free Hindi voice mo
 
 When the script library runs out, `./run.sh` asks Claude to write new ones. In Claude Code you can also just say *"make today's baba videos"* or *"make a short about patience"*: the skill in `.claude/skills/baba-shorts` handles the script, render and checks.
 
+**Your channel page:** `channel/` holds the profile picture, banner, watermark and every text field for YouTube (`youtube.txt`). `blender/channel.py` makes the pictures.
+
 **Read each new script before posting.** Stories must match a real devotee account, and only you can vouch for that to your followers.
 
 ## How it works
