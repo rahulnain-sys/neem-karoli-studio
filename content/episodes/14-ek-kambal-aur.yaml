@@ -12,7 +12,7 @@ shots:
     take: front
     cam: push
     lines:
-      - "ठंड बहुत है ना, बेटा?"
+      - "बेटा, आज बहुत ठंड है ना?"
   - place: dhundh_pahadi.a
     take: left
     cam: push

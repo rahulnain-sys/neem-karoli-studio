@@ -14,6 +14,7 @@ An episode is one YAML file in `content/episodes/NN-slug.yaml`. Two types:
 - Gyan: build on his documented teachings (love everyone, serve everyone, feed people, remember God, tell the truth, keep no one out of your heart, Ram naam). Never present a new line as a historical quotation.
 - No medical, money, political or communal claims. Nothing that puts down any faith, caste or person.
 - Gyan: 330-620 letters. Story: 450-900 letters. That gives 45-110 seconds.
+- The first line must be easy to say: begin it with a plain word such as `बेटा` or `क्या`, and keep years and dates out of it. Put a comma before every number.
 - **Everything spoken must be Devanagari words**: no digits, no Latin letters (`उन्नीस सौ चौंसठ`, not `1964`).
 
 ## Pictures: one line, one new picture
