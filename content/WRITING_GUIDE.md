@@ -10,6 +10,7 @@ An episode is one YAML file in `content/episodes/NN-slug.yaml`. Two types:
 - First line is the hook: a question or a surprising moment. Last line is the takeaway.
 - Baba speaks slowly, with silence after every sentence: about 7 letters a second. The narrator speaks about 10.
 - Stories: only well-known devotee accounts (Miracle of Love, Be Here Now, Kainchi Dham tradition). Fill `source`. Never invent miracles, dates or people.
+- Look every name, date and saying up before writing, not after. If a search cannot confirm a saying as Baba's, leave it out.
 - Gyan: build on his documented teachings (love everyone, serve everyone, feed people, remember God, tell the truth, keep no one out of your heart, Ram naam). Never present a new line as a historical quotation.
 - No medical, money, political or communal claims. Nothing that puts down any faith, caste or person.
 - Gyan: 330-620 letters. Story: 450-900 letters. That gives 45-110 seconds.
@@ -62,7 +63,7 @@ shots:
 **Takes that speak.** Face: `front` `left` `right` `low` (from below) `profile`. Half figure: `bless` (open palm) `teach` (raised finger) `namaste`. Whole figure: `sit` `sit_bless` `stand` `stand_bless`. Or let the director rotate angles for you: `talk` (a face angle) or `gesture` (a half-figure one).
 **Silent takes:** `sit_left` `sit_right` `sit_back` `stand_side` `stand_back`.
 
-**Cast:** `couple` (old husband and wife) · `dada` · `dadi` · `babu` (ticket collector) · `sainik` (soldier) · `gaonwale` (three villagers) · `rasoiya` (cook) · `videshi` (Western seeker, seated) · `doctor` (Western doctor in a white coat) · `sadhak` (the same man seated in a kurta) · `balak` (boy) · `bhakt` (devotees seen from behind) · `rail` (steam engine, for the railway views; `to_dist` makes it come closer)
+**Cast:** `couple` (old husband and wife) · `dada` · `dadi` · `babu` (ticket collector) · `sainik` (soldier) · `gaonwale` (three villagers) · `rasoiya` (cook) · `videshi` (Western seeker, seated) · `doctor` (Western doctor in a white coat) · `sadhak` (the same man seated in a kurta) · `yatri` (young traveller with a cloth bag, seen only from behind: use him for real people, so nobody's likeness is made) · `balak` (boy) · `bhakt` (devotees seen from behind) · `rail` (steam engine, for the railway views; `to_dist` makes it come closer)
 
 **Places:** run `./run.sh places` for the full list with tags and how often each was used. The catalogue picture is `library/catalogue.jpg`.
 

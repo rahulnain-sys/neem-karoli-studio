@@ -239,6 +239,27 @@ def door(x, y, z0=0, w=1.3, h=2.25, tint=(.35, .75, .78), rz=0.0, wall=.18, open
 def dham():
     """The orange-and-cream hill temple in its courtyard, wooded mountain behind."""
     surround("montorfano", -8, 1.15, sun=(-118, 34), sun_color=(1, .86, .66), sun_power=4.2)
+    _court()
+
+
+def dham_sanjh():
+    """The same courtyard after sunset: lamps along the path, on every step and in the porch."""
+    surround("kiara_1_dawn", -22, .62, sun=(52, 12), sun_color=(1, .62, .50), sun_power=.55)
+    _court()
+    rng = np.random.default_rng(8)
+    jit = lambda: rng.normal()*.035
+    for s in (-1, 1):
+        for i, y in enumerate(np.arange(-3.4, 10.2, .74)):
+            lamp((s*2.55+jit(), y+jit(), 0), .085, 1.5 if i % 2 else 0)
+        for k, (y, z) in enumerate(((10.92, .345), (11.27, .695), (11.62, 1.045))):       # the three steps, the way up left free
+            for i, x in enumerate(np.arange(1.25, 4.1, .52)):
+                lamp((s*x+jit(), y+jit(), z), .085, 1.3 if (i+k) % 2 else 0)
+    area((0, -8, 9), (0, 12, 1), 10, 1500, (1, .82, .60))                                  # takes the violet out of the stone
+    point((0, 12.3, 3.6), 46, (1, .55, .22), .12)
+    point((0, 13.4, 1.7), 22, (1, .50, .18), .10)
+
+
+def _court():
     pv = P("stone_tiles_02", 3.2, 1.2, bright=1.15, dirt=.25)
     ground(26, pv, n=4, center=(0, 14))
     soil(90, P("sparse_grass", 5, 1.0, bright=.9), .3, 120, (0, 116), scale=9)
@@ -992,7 +1013,7 @@ def v_ticket():
 
 
 SETS = {k: v for k, v in list(globals().items()) if callable(v) and k in (
-    "dham dwar kuti baramda rasoi gaon kutir kutir_andar ghat ghat_raat kamal_talab morcha rail_dibba station "
+    "dham dham_sanjh dwar kuti baramda rasoi gaon kutir kutir_andar ghat ghat_raat kamal_talab morcha rail_dibba station "
     "v_mala v_diya v_ghanti v_ghee v_chitthi v_prasad v_kambal v_khadau v_ticket").split()}
 
 

@@ -28,6 +28,7 @@ WHO = {
     # one man, twice: as a guest of the ashram and at work (a general figure, nobody's portrait)
     "sadhak": dict(body=dict(gender=1, age=.57, weight=.45, muscle=.46, height=.60, race=(0, .05, .95)), face={"chin/chin-width-incr": .5, "nose/nose-volume-incr": .2}, look=dict(skin=PALE, tone="black", hair="short", hairline=.20, brow=.5, squint=-.55, wrinkles=.1), wear=[("dhoti", (.88, .86, .80)), ("shirt", (.80, .62, .36)), ("shawl", (.52, .13, .07))]),
     "doctor": dict(body=dict(gender=1, age=.57, weight=.45, muscle=.46, height=.60, race=(0, .05, .95)), face={"chin/chin-width-incr": .5, "nose/nose-volume-incr": .2}, look=dict(skin=PALE, tone="black", hair="short", hairline=.20, brow=.5, squint=-.55, wrinkles=.1), wear=[("shoes", (.10, .07, .05)), ("pants", (.17, .15, .12)), ("coat", (.84, .84, .82), None, .45, 1.55), ("stethoscope",)]),
+    "yatri": dict(body=dict(gender=1, age=.50, weight=.40, muscle=.44, height=.58, race=(0, .05, .95)), face={}, look=dict(skin=PALE, tone="brown", hair="short", wrinkles=0), wear=[("shoes", (.20, .13, .08)), ("pants", (.085, .125, .215)), ("shirt", (.66, .52, .34)), ("jhola", (.50, .15, .055))]),
     "balak": dict(body=dict(gender=.8, age=.24, weight=.45, muscle=.45, height=.5), face={}, look=dict(skin=BROWN, tone="black", hair="short", brow=.6, wrinkles=0), wear=[("pants", (.42, .34, .22)), ("shirt", (.70, .30, .10))]),
 }
 # sprite: people as (who, pose, x, y, turn), camera height and distance (dm), canvas
@@ -43,6 +44,7 @@ CAST = {
     "videshi": dict(people=[("videshi", "seated_namaste", 0, 0, 24)], size=(900, 900), seated=True),
     "sadhak": dict(people=[("sadhak", "seated_namaste", 0, 0, -22)], size=(900, 900), seated=True),
     "doctor": dict(people=[("doctor", "stand_ticket", 0, 0, 30)], size=(700, 1200)),
+    "yatri": dict(people=[("yatri", "stand_rest", 0, 0, 168)], size=(560, 1200)),                 # seen from behind, never a portrait
     "balak": dict(people=[("balak", "stand_namaste", 0, 0, 18)], size=(560, 1000)),
     "bhakt": dict(people=[("mahila2", "seated_namaste", -9.5, 0, 176), ("kisan", "seated_namaste", 0, -1.5, 184), ("mahila", "seated_namaste", 9.2, .3, 190)], size=(1500, 760), seated=True),
 }
@@ -200,7 +202,7 @@ class Person:
                 k = n[0]
                 L.append(k), seen.add(k)
             loops.append(L)
-        L = min((l for l in loops if len(l) > 12), key=lambda l: p[l, 2].mean())
+        L = min((l for l in loops if len(l) > 12 and abs(p[l, 0].mean()) < .8), key=lambda l: p[l, 2].mean())      # the waist, never a cuff
         w = p[L]
         ctr = w.mean(0)
         d = w-ctr
@@ -266,6 +268,34 @@ class Person:
             r = [np.max((ring[:, :2]-c[:2]) @ [np.sin(t), -np.cos(t)])+.05 for t in a]
             v = [(c[0]+r_*np.sin(t), c[1]-r_*np.cos(t), z+h) for h in (-.20, .20) for t, r_ in zip(a, r)]
             self.add("belt", v, [(i, (i+1) % 48, 48+(i+1) % 48, 48+i) for i in range(48)], pbr.material("brown_leather", 1.5, .6, bright=.8), .05)
+
+    def jhola(self, col):
+        """Cloth bag on the back, its strap running over the far shoulder."""
+        n, top = self.nk, self.layers[-1][0]
+
+        def on(x, z, side):                                              # a point just outside the shirt, side 1 = back, -1 = front
+            k = np.hypot(top[:, 0]-x, top[:, 2]-z) < .45
+            return (top[k, 1]*side).max()*side+.10*side if k.any() else n[1]+.8*side
+        t = np.linspace(0, 1, 15)
+        back = [(1.02-2.15*a, on(1.02-2.15*a, n[2]-.15-5.1*a, 1), n[2]-.15-5.1*a) for a in t[1:]]
+        front = [(1.02-2.6*a, on(1.02-2.6*a, n[2]-.15-5.6*a, -1), n[2]-.15-5.6*a) for a in t[1:]]
+        path = np.array(front[::-1]+[(1.06, n[1]+.05, n[2]+.16)]+back)
+        d = np.gradient(path, axis=0)
+        out = path-np.array([0, n[1]+.1, 0])
+        out[:, 2] = 0
+        w = np.cross(d, out)
+        w = w/np.linalg.norm(w, axis=1, keepdims=True)*.20
+        m = len(path)
+        self.add("strap", np.concatenate([path-w, path+w]), [(i, i+1, m+i+1, m+i) for i in range(m-1)], cloth(col), .05)
+        u, v = np.meshgrid(np.linspace(-1, 1, 17), np.linspace(-1, 1, 17))
+        u, v = u.ravel(), v.ravel()
+        puff = .46*(1-u**6)*(1-np.abs(v)**5)
+        c = np.array([-1.15, 0, n[2]-6.2])
+        yb = on(c[0], c[2], 1)+.20
+        x, z = c[0]+1.25*u*(1+.05*v), c[2]+1.10*v-.16*(1-u**2)*(v < 0)*-v
+        g = np.arange(289).reshape(17, 17)
+        q = np.stack([g[:-1, :-1], g[:-1, 1:], g[1:, 1:], g[1:, :-1]], -1).reshape(-1, 4)
+        self.add("bag", np.concatenate([np.c_[x, yb+puff, z], np.c_[x, yb-.5*puff, z]]), np.concatenate([q, q[:, ::-1]+289]), cloth(col), .03)
 
     def stethoscope(self):
         """Hangs around the neck over the coat."""

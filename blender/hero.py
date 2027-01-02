@@ -660,7 +660,8 @@ def hair_groups(D, E, density=1.0, seed=7, look=None):
         q = Strands(N, F, nN, w, 60000*density, rng)
         x, y, z = q.root.T
         if style == "short":
-            flow = np.c_[.55*np.sign(x-.18)*np.ones(len(x)), .9*ss(-.2, -1.0, y)+.15, -.9*ss(8.5, 7.9, z)]
+            back = ss(-.2, .35, y)                                          # the parting ends at the crown
+            flow = np.c_[.55*np.sign(x-.18)*(1-.95*back), .9*ss(-.2, -1.0, y)+.15, -.9*ss(8.5, 7.9, z)-.7*back]
             q.grow(flow, .24, .13+.10*ss(8.1, 8.7, z), rng, 6, .45, .12, .35, .05)
         else:
             flow = np.c_[np.sign(x)*np.ones(len(x)), .75*np.ones(len(x)), -.55*np.ones(len(x))]

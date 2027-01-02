@@ -1,0 +1,72 @@
+title: "जब स्टीव जॉब्स, बाबा से मिलने कैंची आए"
+hook: "जॉब्स, कैंची क्यों आए?"
+type: story
+raga: desh
+source: "स्टीव जॉब्स और डैनियल कोटके की उन्नीस सौ चौहत्तर की भारत यात्रा, और मार्क ज़करबर्ग का दो हज़ार पंद्रह में प्रधानमंत्री मोदी के साथ टाउन हॉल में दिया बयान।"
+description: |
+  एप्पल बनने से भी पहले, एक नौजवान, बाबा से मिलने भारत आया था। 🙏
+  मुलाक़ात नहीं हो पाई, पर वह जगह उसके साथ रह गई।
+  क्या आप कैंची धाम गए हैं? कमेंट में लिखें।
+hashtags: [SteveJobs, MarkZuckerberg, KainchiDhamStory, BabaKiKatha]
+shots:
+  - place: kohra_khet.b
+    cam: push
+    cast: [{name: yatri, side: 0, dist: 3.2, to: 0.06, to_dist: 4.4}]
+    lines:
+      - "उन्नीस सौ चौहत्तर। उन्नीस साल का एक अमेरिकी लड़का, भारत आया।"
+  - place: rail_dibba.b
+    cam: push
+    cast: [{name: yatri, side: 0.3, dist: 2.7}]
+    lines:
+      - "नाम था, स्टीव जॉब्स। मन में, बहुत सारे सवाल थे।"
+  - place: himalay_shikhar.b
+    take: stand_back
+    cam: push
+    lines:
+      - "वह हिमालय के, एक संत से मिलना चाहता था।"
+  - place: bada_vriksha.c
+    take: front
+    cam: push
+    bell: true
+    lines:
+      - "नीम करौली बाबा से।"
+  - place: hari_ghati.d
+    cam: push
+    cast: [{name: yatri, side: 0.1, dist: 4.0, to: 0.16, to_dist: 5.2}]
+    lines:
+      - "दोस्त के साथ, पहाड़ चढ़कर, वह कैंची धाम पहुँचा।"
+  - place: dham_sanjh.d
+    cam: push
+    lines:
+      - "पर वहाँ, सन्नाटा था।"
+  - place: v_khadau.a
+    cam: push
+    lines:
+      - "बाबा, कुछ ही महीने पहले, शरीर छोड़ चुके थे।"
+  - place: jhoola_pul.c
+    cam: push
+    lines:
+      - "मुलाक़ात नहीं हुई। पर वह जगह, उसके साथ रह गई।"
+  - place: baag_dhoop.a
+    cam: push
+    lines:
+      - "दो साल बाद, उसने एप्पल कंपनी शुरू की।"
+  - place: megh_parvat.b
+    cam: push
+    lines:
+      - "बरसों बाद, फ़ेसबुक के मार्क ज़करबर्ग, एक मुश्किल दौर में थे।"
+  - place: dhoop_shikhar.c
+    cam: up
+    lines:
+      - "जॉब्स ने उनसे कहा, भारत के उस मंदिर में जाओ।"
+  - place: dham_sanjh.c
+    cam: push
+    lines:
+      - "यह बात, ज़करबर्ग ने ख़ुद, सबके सामने बताई।"
+  - place: sadabahar_van.a
+    take: bless
+    cam: pull
+    halo: 0.6
+    lines:
+      - "गुरु का शरीर चला जाता है। पर उनका बुलावा, कभी नहीं रुकता।"
+      - baba: "राम, राम।"

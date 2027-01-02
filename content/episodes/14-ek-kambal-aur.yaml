@@ -1,0 +1,68 @@
+title: "इस ठंड में, एक कंबल और"
+hook: "एक कंबल और"
+type: gyan
+raga: bhupali
+source: "बाबा सेवा को भक्ति का सबसे ऊँचा रूप मानते थे, और भक्त आज भी उन्हें कंबल चढ़ाते हैं। ये शब्द उसी भाव से प्रेरित हैं, बाबा का ऐतिहासिक कथन नहीं।"
+description: |
+  भक्त बाबा को कंबल चढ़ाते हैं। इस ठंड में, एक कंबल और ले लीजिए। ❄️🙏
+  कमेंट में बस 'एक कंबल और' लिखिए, और चुपचाप किसी को ओढ़ा दीजिए।
+hashtags: [Seva, KambalSeva, Winter, SpiritualGyan]
+shots:
+  - place: kohra_khet.a
+    take: front
+    cam: push
+    lines:
+      - "ठंड बहुत है ना, बेटा?"
+  - place: dhundh_pahadi.a
+    take: left
+    cam: push
+    lines:
+      - "तेरे पास घर है, रज़ाई है, गरम रोटी है।"
+  - place: taaron_raat.b
+    take: right
+    cam: push
+    expose: 1.3
+    lines:
+      - "पर आज रात कोई, खुले आसमान के नीचे सोएगा।"
+  - place: him_jheel.b
+    take: teach
+    cam: push
+    bell: true
+    lines:
+      - "रात भर काँपेगा, और किसी से कुछ कहेगा नहीं।"
+  - place: dham_sanjh.b
+    take: front
+    cam: push
+    lines:
+      - "तू मेरे लिए कंबल लाता है। मन प्रसन्न हो जाता है।"
+  - place: cheed_dhundh.c
+    take: left
+    cam: push
+    lines:
+      - "इस बार, एक कंबल और ले।"
+  - place: megh_parvat.a
+    take: teach
+    cam: push
+    lines:
+      - "जो ठंड में काँप रहा है, उसे ओढ़ा दे।"
+  - place: gaon_rasta.b
+    take: right
+    cam: push
+    lines:
+      - "दिखावा मत करना। चुपचाप ओढ़ाकर, आगे बढ़ जाना।"
+  - place: him_jheel.c
+    take: sit
+    cam: push
+    lines:
+      - "उस रात, तुझे भी, गहरी नींद आएगी।"
+  - place: badal_jheel.a
+    take: low
+    cam: push
+    halo: 0.6
+    lines:
+      - "और समझ लेना, वह कंबल, मुझ तक पहुँच गया।"
+  - place: sandhya_parvat.c
+    take: namaste
+    cam: pull
+    lines:
+      - "राम, राम।"

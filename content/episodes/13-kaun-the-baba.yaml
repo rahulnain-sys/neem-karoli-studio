@@ -1,0 +1,78 @@
+title: "कौन थे नीम करौली बाबा? उनकी पूरी जीवन यात्रा"
+hook: "कौन थे बाबा?"
+type: story
+raga: yaman
+source: "नीम करौली बाबा की प्रकाशित जीवनियाँ। उनके बचपन की तारीख़ें और कुछ नाम, अलग-अलग जगह थोड़े अलग मिलते हैं।"
+description: |
+  जिन्हें दुनिया नीम करौली बाबा कहती है, उनका असली नाम क्या था? 🙏
+  अकबरपुर गाँव से वृंदावन तक, बाबा की पूरी जीवन यात्रा, एक मिनट में।
+  बाबा से आपका रिश्ता कब जुड़ा? कमेंट में लिखें।
+hashtags: [NeemKaroliBabaStory, BabaKiKatha, Vrindavan, Akbarpur]
+shots:
+  - place: hari_ghati.c
+    take: front
+    cam: push
+    lines:
+      - "क्या आप जानते हैं, नीम करौली बाबा का असली नाम क्या था?"
+  - place: gaon.e
+    cam: push
+    lines:
+      - "क़रीब सवा सौ साल पहले, उत्तर प्रदेश के अकबरपुर गाँव में, एक बालक का जन्म हुआ।"
+  - place: kuti.d
+    cam: push
+    lines:
+      - "नाम रखा गया, लक्ष्मी नारायण शर्मा।"
+  - place: hara_rasta.b
+    cam: push
+    lines:
+      - "छोटी सी उम्र में ही, वे घर छोड़कर निकल पड़े।"
+  - place: sanjh_pahad.b
+    take: stand_back
+    cam: push
+    lines:
+      - "साधु बने, और लोग उन्हें, लक्ष्मण दास कहने लगे।"
+  - place: kutir.c
+    cam: push
+    lines:
+      - "फिर पिता के कहने पर घर लौटे, और गृहस्थ जीवन भी जिया।"
+  - place: patjhad.a
+    take: sit
+    cam: push
+    eyes: closed
+    lines:
+      - "पर मन, राम नाम में ही रमा रहा।"
+  - place: gaon.f
+    cam: push
+    cast: [{name: gaonwale, side: 0.15, dist: 4.8}]
+    lines:
+      - "नीम करौली गाँव में रहे, तो वही गाँव, उनका नाम बन गया।"
+  - place: v_ghanti.b
+    cam: push
+    bell: true
+    lines:
+      - "उन्होंने हनुमान जी के, कितने ही मंदिर बनवाए।"
+  - place: sandhya_parvat.a
+    take: bless
+    cam: push
+    lines:
+      - "भूखों को खिलाया, और दुखियों को सहारा दिया।"
+  - place: ghat_raat.a
+    cam: push
+    lines:
+      - "ग्यारह सितंबर, उन्नीस सौ तिहत्तर को, वृंदावन में, उन्होंने शरीर छोड़ दिया।"
+  - place: dham_sanjh.a
+    cam: push
+    cast: [{name: bhakt, side: 0, dist: 4.4}]
+    lines:
+      - "पर भक्तों के लिए, बाबा कहीं गए नहीं।"
+  - place: bhor_gulabi.c
+    take: front
+    cam: push
+    halo: 0.6
+    lines:
+      - "एक कंबल ओढ़े, आज भी, हर पुकार सुनते हैं।"
+  - place: chattan_bhor.b
+    take: namaste
+    cam: pull
+    lines:
+      - baba: "राम, राम।"
